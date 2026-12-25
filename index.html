@@ -107,7 +107,10 @@ main{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);padding-bottom:28
 .rev{margin:-16px -16px 12px;padding:12px 16px;border-radius:10px 10px 0 0;display:flex;align-items:center;gap:10px;justify-content:space-between}
 .rev h2{font-size:24px;overflow-wrap:anywhere}
 .rev small{display:block;font-family:"Hiragino Sans","Noto Sans JP",sans-serif;font-size:14px;font-weight:700;line-height:1.3}
-#revout{font-size:54px;text-align:right}
+.from{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.from i{font:700 13px/1.3 "Hiragino Sans","Noto Sans JP",sans-serif;padding:2px 7px;border-radius:4px;border:1px solid #fff}
+#cname{flex:1}
+#revout{flex:none;font-size:54px;text-align:right}
 .keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:8px 0}
 .keys button{min-height:50px;font-size:25px;padding:0}
 .keys .w{font:500 15px "Hiragino Sans","Noto Sans JP",sans-serif}
@@ -133,11 +136,9 @@ main{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);padding-bottom:28
 
 <style>
 .book{background:var(--deep);color:var(--paper);padding:24px 0 40px}
-#bshare,#bpl,#undo{width:100%;margin-top:20px;background:transparent;color:var(--paper);border-color:#a8697a}
-.fine{font-size:14px;color:#dcc4b4;margin:0}
+#bshare,#bpl,#undo{width:100%;margin-top:14px;background:transparent;color:var(--paper);border-color:#a8697a}
 </style>
 <div class="book"><div class="wrap">
-<p class="fine">会社名を長押しして動かすと、並び順を変えられます。入力した内容はこの端末のブラウザに保存されます。株価は盤面で管理してください。配当は収益が株価以上なら1スペース、2倍以上なら2スペース上がり、株価未満ならそのまま。留保と収益0は1スペース下がります。</p>
 <button data-a="share" id="bshare">みんなで使う（画面の共有）</button>
 <button data-a="players" id="bpl">参加者の変更・新しいゲーム</button>
 <button data-a="undo" id="undo" hidden>合併・消去などを元に戻す</button>
@@ -169,6 +170,8 @@ const MAJ=[['CON','Consortium','コンソーシアム','#d8372f'],['UNI','Union'
 const LONG=['AD','OV','BR','SP']; // not in the short game (rulebook p.26)
 const info=ab=>[...MIN,...MAJ].find(x=>x[0]===ab);
 const skin=ab=>{const h=info(ab)?.[3]||'#f6edd9',v=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));return `background:${h};color:${v[0]*.3+v[1]*.59+v[2]*.11>125?'#1d0e10':'#fff'}`};
+// A merged company shows its two former companies as a two-colour strip along the top: in the game its full name is those two, then its own.
+const skinCo=(c,h)=>skin(c.ab)+(c.from?`;background-image:linear-gradient(transparent calc(100% - 2px),#fff 0),linear-gradient(90deg,${info(c.from[0])[3]} 50%,${info(c.from[1])[3]} 50%);background-size:100% ${h}px;background-position:0 0;background-repeat:no-repeat;padding-top:${h+2}px`:'');
 const KEY='lost-atlas-dividend-v1',RKEY=KEY+'-room',ROOM=KEY+'-room-id';
 let room=null,dragging=false;
 const blank=()=>({players:['プレイヤー1','プレイヤー2','プレイヤー3'],cos:[],cur:null,rev:'',open:false});
@@ -213,7 +216,7 @@ function render(){
  $('pill').hidden=!room;$('bshare').textContent=room?'共有の設定・QRコード':'みんなで使う（画面の共有）';
  const f=document.activeElement?.id,c=cur();
  $('undo').hidden=!undo.length;
- $('tabs').innerHTML=S.cos.map(x=>`<button id="tab${x.id}" data-a="tab" data-v="${x.id}" style="${skin(x.ab)}" aria-pressed="${x.id===S.cur}"><b>${split(x.name)}</b></button>`).join('')
+ $('tabs').innerHTML=S.cos.map(x=>`<button id="tab${x.id}" data-a="tab" data-v="${x.id}" style="${skinCo(x,11)}" aria-pressed="${x.id===S.cur}"><b>${split(x.name)}</b></button>`).join('')
   +'<button id="addco" data-a="addco"><b>＋ 追加</b></button>';
   fit();
  $('merge').hidden=S.cos.filter(x=>x.type==='min').length<2;
@@ -222,7 +225,7 @@ function render(){
  else{
   const u=units(c),tre=Math.max(0,u-held(c)),over=S.players.filter((p,i)=>c.h[i]>u*.6);
   $('cname').parentElement.style.cssText=skin(c.ab);$('cname').style.fontSize=c.name.length>9?'19px':'';
-  $('cname').innerHTML=`${esc(c.name)}<small>${c.type==='min'?'中小企業：1株で20％':'大企業：1株で10％'}</small>`;
+  $('cname').innerHTML=`${c.from?`<span class="from">${c.from.map(k=>`<i style="${skin(k)}">${info(k)[2]}</i>`).join('')}</span>`:''}${esc(c.name)}<small>${c.type==='min'?'中小企業：1株で20％':'大企業：1株で10％'}</small>`;
   const st=(k,v,n)=>`<div class="st"><button id="d${k}" data-a="sh" data-v="${k}" data-d="-1" aria-label="${n}の株を減らす" ${v?'':'disabled'}>−</button><output class="num">${v}</output><button id="u${k}" data-a="sh" data-v="${k}" data-d="1" aria-label="${n}の株を増やす" ${tre>0?'':'disabled'}>+</button></div>`;
   $('co').innerHTML=`<div id="shares" class="${S.open?'open':''}"><div class="sum"><div><strong>持ち株</strong><div class="own">${[...S.players.map((p,i)=>[p,c.h[i]]),['会社の金庫',tre],['銀行プール',c.pool]].filter(x=>x[1]).map(([n,v])=>`<span>${esc(n)}</span><b class="num">${v}</b>`).join('')}</div></div><button id="sum" data-a="toggle" aria-expanded="${S.open}">${S.open?'閉じる':'持ち株数の変更'}</button></div>${S.open?`
   <p class="tip">社長株は1枚で2株と数えます。</p>
@@ -264,14 +267,14 @@ function openCo(c){
 }
 function openMerge(){
  const used=S.cos.map(x=>x.ab),ok=pair.length===2;
- $('form').innerHTML=`<h2>合併</h2><strong>合併する2社を選ぶ</strong><div class="pick">${S.cos.filter(x=>x.type==='min').map(x=>`<button type="button" id="mg${x.id}" data-a="mpick" data-v="${x.id}" style="${skin(x.ab)}" aria-pressed="${pair.includes(x.id)}"><b>${pair.includes(x.id)?'✓ ':''}${split(x.name)}</b></button>`).join('')}</div>
+ $('form').innerHTML=`<h2>合併</h2><strong>合併する2社を、名前の順に選ぶ</strong><div class="pick">${S.cos.filter(x=>x.type==='min').map(x=>`<button type="button" id="mg${x.id}" data-a="mpick" data-v="${x.id}" style="${skin(x.ab)}" aria-pressed="${pair.includes(x.id)}"><b>${pair.includes(x.id)?pair.indexOf(x.id)+1+' ':''}${split(x.name)}</b></button>`).join('')}</div>
  <strong>新しい大企業を選ぶと完了</strong><div class="pick">${MAJ.map(([a,,y])=>`<button type="button" id="mj${a}" data-a="domerge" data-v="${a}" style="${skin(a)}" ${!ok||used.includes(a)?'disabled':''}><b>${split(y)}</b></button>`).join('')}</div>
  <p class="tip">元の2社は消え、持ち株は同じ数だけ大企業に引き継がれます。</p><button type="button" id="cancel" data-a="close">やめる</button>`;
  $('form').onsubmit=e=>e.preventDefault();
  if(!$('dlg').open)$('dlg').showModal();fit();
 }
 function openRemove(){
- $('form').innerHTML=`<h2>会社を消去</h2><strong>消す会社を選ぶ（何社でも）</strong><div class="pick">${S.cos.map(x=>`<button type="button" id="dl${x.id}" data-a="dpick" data-v="${x.id}" style="${skin(x.ab)}" aria-pressed="${pair.includes(x.id)}"><b>${pair.includes(x.id)?'✓ ':''}${split(x.name)}</b></button>`).join('')}</div>
+ $('form').innerHTML=`<h2>会社を消去</h2><strong>消す会社を選ぶ（何社でも）</strong><div class="pick">${S.cos.map(x=>`<button type="button" id="dl${x.id}" data-a="dpick" data-v="${x.id}" style="${skinCo(x,11)}" aria-pressed="${pair.includes(x.id)}"><b>${pair.includes(x.id)?'✓ ':''}${split(x.name)}</b></button>`).join('')}</div>
  <div class="foot"><button type="button" id="cancel" data-a="close">やめる</button><button type="button" class="go" id="dogo" data-a="delco" ${pair.length?'':'disabled'}>${pair.length?pair.length+'社を消去':'消去'}</button></div>`;
  $('form').onsubmit=e=>e.preventDefault();
  if(!$('dlg').open)$('dlg').showModal();fit();
@@ -289,7 +292,7 @@ const act={
  undo(){if(undo.length)S=JSON.parse(undo.pop());fresh=true},
  delco(){push();S.cos=S.cos.filter(c=>!pair.includes(c.id));if(pair.includes(S.cur))go(S.cos[0]?.id);$('dlg').close()},
  domerge(b){const [a,z]=pair.map(i=>S.cos.find(x=>x.id===i)),id=b.dataset.v,v=id;if(!a||!z||S.cos.some(x=>x.id===id))return $('dlg').close();push();
-  const n={id,type:'maj',ab:v,name:info(v)[2]+'社',h:S.players.map((_,i)=>(a.h[i]||0)+(z.h[i]||0)),pool:a.pool+z.pool};
+  const n={id,type:'maj',ab:v,name:info(v)[2]+'社',from:[a.ab,z.ab],h:S.players.map((_,i)=>(a.h[i]||0)+(z.h[i]||0)),pool:a.pool+z.pool};
   S.cos[S.cos.indexOf(a)]=n;S.cos=S.cos.filter(x=>x!==z);
   go(id);S.open=true;$('dlg').close()},
  startroom(){joinRoom(newSecret(),true);setTimeout(openShare,0)},
@@ -404,7 +407,7 @@ function mqtt(url,topic,onmsg,onstate){
  return {pub,close(){dead=true;clearTimeout(retry);clearInterval(ping);ws?.close()},again(){const old=ws;ws=null;clearInterval(ping);set(false);wait=1500;try{old?.close()}catch(e){}open()}};
 }
 
-const parts=x=>{const o={p:x.players,o:x.cos.map(c=>c.id)};for(const c of x.cos){o['c/'+c.id]={type:c.type,name:c.name};c.h.forEach((n,i)=>o[`h/${c.id}/${i}`]=n);o[`h/${c.id}/p`]=c.pool;o['r/'+c.id]=c.rev||''}return o};
+const parts=x=>{const o={p:x.players,o:x.cos.map(c=>c.id)};for(const c of x.cos){o['c/'+c.id]={type:c.type,name:c.name,...(c.from?{from:c.from}:{})};c.h.forEach((n,i)=>o[`h/${c.id}/${i}`]=n);o[`h/${c.id}/p`]=c.pool;o['r/'+c.id]=c.rev||''}return o};
 const newer=(a,b)=>!b||a[0]>b[0]||a[0]===b[0]&&a[1]>b[1];
 const ok=(k,v)=>k==='p'?Array.isArray(v)&&v.length>1&&v.length<6&&v.every(x=>typeof x==='string'&&x.length<30)
  :k==='o'?Array.isArray(v)
@@ -432,7 +435,7 @@ function joinRoom(secret,fresh_){
  const apply=()=>{
   const was=cur(),wasRev=S.rev,p=E.p?.[2]||S.players,ord=E.o?.[2]||[],at=i=>{const n=ord.indexOf(i);return n<0?99:n};
   S.players=[...p];
-  S.cos=Object.keys(E).filter(k=>k.startsWith('c/')&&E[k][2]).map(k=>{const id=k.slice(2),v=E[k][2];return {id,ab:id,type:v.type,name:v.name,pool:E[`h/${id}/p`]?.[2]||0,h:p.map((_,i)=>E[`h/${id}/${i}`]?.[2]||0),rev:E['r/'+id]?.[2]||''}}).sort((a,b)=>at(a.id)-at(b.id));
+  S.cos=Object.keys(E).filter(k=>k.startsWith('c/')&&E[k][2]).map(k=>{const id=k.slice(2),v=E[k][2];return {id,ab:id,type:v.type,name:v.name,...(Array.isArray(v.from)&&v.from.length===2&&v.from.every(info)?{from:v.from}:{}),pool:E[`h/${id}/p`]?.[2]||0,h:p.map((_,i)=>E[`h/${id}/${i}`]?.[2]||0),rev:E['r/'+id]?.[2]||''}}).sort((a,b)=>at(a.id)-at(b.id));
   if(!cur()){S.cur=S.cos[0]?.id??null;S.open=false}
   S.rev=cur()?.rev||'';if(!was||cur()?.id!==was.id||S.rev!==wasRev)fresh=true;
   undo=[];mark();keep();render();
