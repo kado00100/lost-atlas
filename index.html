@@ -30,8 +30,10 @@ input,select{height:46px;font-size:16px;border:1px solid #a58d6c;border-radius:6
 header{position:relative;background:#e9a77c;overflow:hidden}
 header svg{display:block;width:100%;height:clamp(112px,20vw,200px)}
 header .t{position:absolute;left:0;right:0;top:8px}
-header h1{font-size:clamp(26px,6vw,46px);color:var(--deep)}
-#pill{position:absolute;right:16px;top:44px;min-height:0;padding:3px 12px;font-size:13px;font-weight:700;border-radius:20px;background:var(--teal);color:#fff;border:0}
+header h1{font-size:clamp(17px,5.6vw,46px);padding-right:70px;white-space:nowrap;color:var(--deep)}
+#undo{position:absolute;right:max(16px,calc((100vw - 1088px)/2));top:4px;font-weight:700;padding:6px 16px}
+#pill{display:block;margin-top:3px;min-height:0;padding:2px 10px;font-size:13px;font-weight:700;border-radius:20px;background:var(--teal);color:#fff;border:0}
+#pill[hidden]{display:none}
 #pill.off{background:#7a3b1d}
 header p{margin:0;font-size:14px;font-weight:700;color:var(--deep)}
 </style>
@@ -45,11 +47,11 @@ header p{margin:0;font-size:14px;font-weight:700;color:var(--deep)}
 <circle cx="610" cy="92" r="38" fill="#fff0cf"/>
 <path fill="#c7756a" d="M0 170Q70 105 130 135T260 100Q310 78 360 125T500 118Q570 70 640 120T800 105V250H0z"/>
 <path fill="#944556" d="M0 195Q90 140 180 172T350 150Q430 128 500 168T680 150Q740 140 800 165V250H0z"/>
-<g fill="#fff3de" opacity=".88"><circle cx="452" cy="138" r="11"/><circle cx="432" cy="127" r="15"/><circle cx="404" cy="121" r="18"/><circle cx="370" cy="121" r="15"/><circle cx="342" cy="126" r="10"/></g>
+<g fill="#fff3de" opacity=".88" transform="translate(75)"><circle cx="452" cy="138" r="11"/><circle cx="432" cy="127" r="15"/><circle cx="404" cy="121" r="18"/><circle cx="370" cy="121" r="15"/><circle cx="342" cy="126" r="10"/></g>
 <path fill="#330a15" d="M0 211h800v39H0z"/>
 <path fill="#4b1120" d="M20 250v-10a20 20 0 0 1 40 0v10zM90 250v-10a20 20 0 0 1 40 0v10zM160 250v-10a20 20 0 0 1 40 0v10zM230 250v-10a20 20 0 0 1 40 0v10zM300 250v-10a20 20 0 0 1 40 0v10zM370 250v-10a20 20 0 0 1 40 0v10zM440 250v-10a20 20 0 0 1 40 0v10zM510 250v-10a20 20 0 0 1 40 0v10zM580 250v-10a20 20 0 0 1 40 0v10zM650 250v-10a20 20 0 0 1 40 0v10zM720 250v-10a20 20 0 0 1 40 0v10z"/>
 <path stroke="#e3b75c" stroke-width="2.5" d="M0 210h800"/>
-<g>
+<g transform="translate(75)">
 <path fill="#7d1c31" d="M172 168h92v32h-92zM276 168h60v32h-60z"/><path fill="#f6d9a4" d="M180 174h14v12h-14zM200 174h14v12h-14zM220 174h14v12h-14zM240 174h14v12h-14z"/>
 <path fill="#330a15" d="M168 162h100v6H168zM276 164q30-14 60 0v5h-60zM264 194h14v4h-14zM336 194h12v4h-12z"/>
 <path fill="#073c40" d="M346 154h40v44h-40z"/><path fill="#f6d9a4" d="M354 162h20v14h-20z"/><path fill="#330a15" d="M340 148h52v6h-52z"/>
@@ -60,7 +62,7 @@ header p{margin:0;font-size:14px;font-weight:700;color:var(--deep)}
 <path stroke="#f6d9a4" stroke-width="3" d="M386 198h40"/>
 </g>
 </svg>
-<div class="t"><div class="wrap"><h1>ロストアトラス配当計算機</h1><p>非公式ツール<button id="pill" data-a="share" hidden></button></p></div></div>
+<div class="t"><div class="wrap"><h1>ロストアトラス配当計算機</h1><p>非公式ツール</p><button id="pill" data-a="share" hidden></button><button id="undo" data-a="undo" disabled>戻す</button></div></div>
 </header>
 
 <style>
@@ -116,31 +118,34 @@ main{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);padding-bottom:28
 #revout.old{opacity:.6}
 .keys .zero{grid-column:span 2}
 
-#unit{display:flex;justify-content:space-between;align-items:center;margin:10px 0 8px;padding:6px 14px;background:var(--teal);color:#fff;border-radius:6px;font-weight:700}
-#unit output{font-size:38px;font-weight:400}
-#per{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
-#per div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:1px solid var(--line);padding:5px 0;line-height:1.2}
+#unit{display:flex;justify-content:space-between;align-items:center;margin:8px 0 4px;padding:0 14px;font-weight:700}
+#unit output{font-size:38px;font-weight:400;color:var(--teal)}
+#per{display:grid;grid-template-columns:1fr 1fr;gap:0 22px;background:var(--teal);color:#fff;border-radius:6px;padding:4px 14px}
+#per div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:1px solid #ffffff40;padding:6px 0;line-height:1.2}
+#per div:nth-child(-n+2){border-top:0}
 #per span{overflow-wrap:anywhere;font-size:15px}
-#per b{font-size:30px;font-weight:400;color:var(--teal)}
-#per .z b{color:#7b6652}
-.acts{display:flex;gap:8px;border-top:2px dashed var(--line);margin-top:14px;padding-top:12px}
+#per b{font-size:32px;font-weight:400}
+#per .z b{color:#ffffffb0}
+.side{display:grid;gap:16px}
+.acts{display:flex;gap:8px}
+.acts[hidden],.acts::before,.acts::after{display:none}
 .acts button{flex:1}
 #who{width:100%}
 #empty p{margin:10px 0}
 #next{width:100%;min-height:62px;background:var(--teal);border-color:var(--teal);color:#fff;font-size:19px;font-weight:700;margin-top:10px}
 </style>
 <section class="ticket" id="run" aria-label="収益と配当"></section>
-<section class="ticket" id="co" aria-label="持ち株"></section>
+<div class="side"><section class="ticket" id="co" aria-label="持ち株"></section>
+<section class="ticket acts" id="acts" aria-label="会社の整理" hidden><button id="merge" data-a="merge">合併</button><button id="rm" data-a="remove">会社を消去</button></section></div>
 </main>
 
 <style>
 .book{background:var(--deep);color:var(--paper);padding:24px 0 40px}
-#bshare,#bpl,#undo{width:100%;margin-top:14px;background:transparent;color:var(--paper);border-color:#a8697a}
+#bshare,#bpl{width:100%;margin-top:14px;background:transparent;color:var(--paper);border-color:#a8697a}
 </style>
 <div class="book"><div class="wrap">
 <button data-a="share" id="bshare">みんなで使う（画面の共有）</button>
 <button data-a="players" id="bpl">参加者の変更・新しいゲーム</button>
-<button data-a="undo" id="undo" hidden>合併・消去などを元に戻す</button>
 </div></div>
 
 <style>
@@ -174,7 +179,7 @@ const skinCo=(c,h)=>skin(c.ab)+(c.from?`;background-image:linear-gradient(transp
 const KEY='lost-atlas-dividend-v1',RKEY=KEY+'-room',ROOM=KEY+'-room-id';
 let room=null,dragging=false;
 const blank=()=>({players:['プレイヤー1','プレイヤー2','プレイヤー3'],cos:[],cur:null,rev:'',open:false});
-let S=blank(),undo=[],pair=[],fresh=true;
+let S=blank(),undo=[],pair=[],fresh=true,wasFresh=true;
 
 const units=c=>c.type==='min'?5:10;
 const held=c=>c.h.reduce((a,b)=>a+b,0)+c.pool;
@@ -192,12 +197,11 @@ addEventListener('resize',fit);
 const total=r=>+r||0;
 const cur=()=>S.cos.find(c=>c.id===S.cur);
 const calc=(c,rev)=>{const per=Math.floor(rev/units(c));return {per,gets:c.h.map(x=>x*per),tre:Math.max(0,units(c)-held(c))*per}};
-const save=()=>{try{localStorage.setItem(room?RKEY:KEY,JSON.stringify(S))}catch(e){}if(room)room.local()};
-const push=()=>{undo.push(JSON.stringify(S));if(undo.length>50)undo.shift()};
+const save=()=>{try{localStorage.setItem(room?RKEY:KEY,JSON.stringify(S))}catch(e){}note();if(room)room.local()};
 const keys='<div class="keys num">'+[['1'],['2'],['3'],['4'],['5'],['6'],['7'],['8'],['9'],['0','0','zero'],['clear','クリア','w']]
  .map(([k,t,c])=>`<button id="k${k}" data-k="${k}" class="${c||''}">${t||k}</button>`).join('')+'</div>';
 // Drawn once, so a key tap only changes the figures around the keypad.
-$('run').innerHTML=`<div id="empty"></div><div id="calc"><div class="rev"><h2 id="cname"></h2><output class="num" id="revout"></output></div>${keys}<p id="unit"><span>1株あたり</span><output class="num" id="one"></output></p><div id="per"></div><div id="msg"></div><div class="acts"><button id="merge" data-a="merge">合併</button><button id="rm" data-a="remove">会社を消去</button></div></div>`;
+$('run').innerHTML=`<div id="empty"></div><div id="calc"><div class="rev"><h2 id="cname"></h2><output class="num" id="revout"></output></div>${keys}<p id="unit"><span>1株あたり</span><output class="num" id="one"></output></p><div id="per"></div><div id="msg"></div></div>`;
 
 function figures(){
  const c=cur();if(!c)return;
@@ -214,12 +218,12 @@ function render(){
  if(dragging)return;
  $('pill').hidden=!room;$('bshare').textContent=room?'共有の設定・QRコード':'みんなで使う（画面の共有）';
  const f=document.activeElement?.id,c=cur();
- $('undo').hidden=!undo.length;
+ $('undo').disabled=!undo.length;
  $('tabs').innerHTML=S.cos.map(x=>`<button id="tab${x.id}" data-a="tab" data-v="${x.id}" style="${skinCo(x,11)}" aria-pressed="${x.id===S.cur}"><b>${split(x.name)}</b></button>`).join('')
   +'<button id="addco" data-a="addco"><b>＋ 追加</b></button>';
   fit();
  $('merge').hidden=S.cos.filter(x=>x.type==='min').length<2;
- $('addco').hidden=!!room?.waiting;$('bpl').hidden=!!room?.waiting;$('calc').hidden=!c;$('empty').hidden=!!c;$('co').hidden=!c;
+ $('addco').hidden=!!room?.waiting;$('bpl').hidden=!!room?.waiting;$('calc').hidden=!c;$('empty').hidden=!!c;$('co').hidden=$('acts').hidden=!c;
  if(!c)$('empty').innerHTML=room?.waiting?`<h2>部屋につないでいます</h2><p>${room.waiting>1?'まだ内容が届きません。部屋を作った人にも、この計算機を開いてもらってください。':'少しお待ちください。'}</p><button id="next" data-a="leave">共有をやめて1人で使う</button>`:`<h2>まだ会社はありません</h2><p>参加者：${S.players.map(esc).join('、')}</p><button id="who" data-a="players">参加者の名前を入れる</button><p>会社が設立されるたびに、1社ずつ追加してください。</p><button id="next" data-a="addco">設立された会社を追加</button>`;
  else{
   const u=units(c),tre=Math.max(0,u-held(c)),over=S.players.filter((p,i)=>c.h[i]>u*.6);
@@ -247,12 +251,12 @@ function openPlayers(isNew){
  $('form').innerHTML=`<h2>${isNew?'新しいゲーム':'参加者'}</h2><p class="tip">参加する人の名前だけ入れてください（2〜5人）。空欄の人は表示されません。</p>
  ${[0,1,2,3,4].map(i=>`<label>${i+1}人目<input id="pi${i}" maxlength="12" autocomplete="off" value="${esc(shown(i))}"></label>`).join('')}
  <p class="warn" id="few" hidden>2人以上の名前を入れてください。</p>
- <p class="warn">${isNew?'今の会社はすべて消えます。'+(room?'共有中の全員の画面から消えます。':'')+'すぐ後なら「元に戻す」で戻せます。':'名前を消して空欄にすると、その人の持ち株は会社の金庫に戻ります。'}</p>
+ <p class="warn">${isNew?'今の会社はすべて消えます。'+(room?'共有中の全員の画面から消えます。':'')+'「戻す」で戻せます。':'名前を消して空欄にすると、その人の持ち株は会社の金庫に戻ります。'}</p>
  <div class="foot"><button type="button" id="cancel" data-a="close">やめる</button>${isNew?'':'<button type="button" id="newg" data-a="new">新しいゲーム</button>'}<button class="go">${isNew?'始める':'決定'}</button></div>`;
  $('form').onsubmit=e=>{e.preventDefault();
   const on=[0,1,2,3,4].map(i=>[i,$('pi'+i).value.trim()]).filter(x=>x[1]);
   if(on.length<2){$('few').hidden=false;return}
-  push();if(isNew)S=blank();
+  if(isNew)S=blank();
   S.players=on.map(x=>x[1]);S.cos.forEach(c=>c.h=on.map(([i])=>c.h[i]||0));
   $('dlg').close();render()};
  if(!$('dlg').open)$('dlg').showModal();
@@ -261,7 +265,7 @@ function openCo(c){
  const used=S.cos.map(x=>x.ab),grid=(t,l)=>'<div class="pick">'+l.map(([a,,y])=>`<button type="button" id="pk${a}" data-a="pick" data-t="${t}" data-v="${a}" style="${skin(a)}" ${used.includes(a)?'disabled':''}><b>${split(y)}${LONG.includes(a)?'＊':''}</b></button>`).join('')+'</div>';
  $('form').innerHTML=c?`<h2>会社の編集</h2><label>表示する名前<input id="cn" maxlength="20" value="${esc(c.name)}"></label><div class="foot"><button type="button" id="cancel" data-a="close">やめる</button><button class="go">決定</button></div>`
   :`<h2>会社を選ぶ</h2><strong>中小企業：1株で収益の20％</strong>${grid('min',[...MIN.filter(x=>!LONG.includes(x[0])),...MIN.filter(x=>LONG.includes(x[0]))])}<p class="tip">＊はロングゲームだけに登場</p><strong>大企業：1株で収益の10％</strong>${grid('maj',MAJ)}<button type="button" id="cancel" data-a="close">やめる</button>`;
- $('form').onsubmit=e=>{e.preventDefault();if(!c)return;undo=[];c.name=$('cn').value.trim()||c.name;$('dlg').close();render()};
+ $('form').onsubmit=e=>{e.preventDefault();if(!c)return;c.name=$('cn').value.trim()||c.name;$('dlg').close();render()};
  $('dlg').showModal();fit();
 }
 function openMerge(){
@@ -283,14 +287,14 @@ const go=id=>{S.cur=id??null;S.rev=cur()?.rev||'';S.open=false;fresh=true};
 
 const act={
  tab(b){go(b.dataset.v)},
- sh(b){const c=cur(),k=b.dataset.v,d=+b.dataset.d;undo=[];S.open=true;if(k==='p')c.pool+=d;else c.h[k]+=d},
+ sh(b){const c=cur(),k=b.dataset.v,d=+b.dataset.d;S.open=true;if(k==='p')c.pool+=d;else c.h[k]+=d},
  toggle(){S.open=!S.open},
- pick(b){const v=b.dataset.v,t=b.dataset.t;undo=[];const id=v;if(S.cos.some(x=>x.id===v))return $('dlg').close();
+ pick(b){const v=b.dataset.v,t=b.dataset.t;const id=v;if(S.cos.some(x=>x.id===v))return $('dlg').close();
   S.cos.push({id,type:t,ab:v,name:info(v)[2]+'社',h:S.players.map(()=>0),pool:0});
   go(id);S.open=true;$('dlg').close()},
- undo(){if(undo.length)S=JSON.parse(undo.pop());fresh=true},
- delco(){push();S.cos=S.cos.filter(c=>!pair.includes(c.id));if(pair.includes(S.cur))go(S.cos[0]?.id);$('dlg').close()},
- domerge(b){const [a,z]=pair.map(i=>S.cos.find(x=>x.id===i)),id=b.dataset.v,v=id;if(!a||!z||S.cos.some(x=>x.id===id))return $('dlg').close();push();
+ undo(){goBack()},
+ delco(){S.cos=S.cos.filter(c=>!pair.includes(c.id));if(pair.includes(S.cur))go(S.cos[0]?.id);$('dlg').close()},
+ domerge(b){const [a,z]=pair.map(i=>S.cos.find(x=>x.id===i)),id=b.dataset.v,v=id;if(!a||!z||S.cos.some(x=>x.id===id))return $('dlg').close();
   const n={id,type:'maj',ab:v,name:info(v)[2]+'社',from:[a.ab,z.ab],h:S.players.map((_,i)=>(a.h[i]||0)+(z.h[i]||0)),pool:a.pool+z.pool};
   S.cos[S.cos.indexOf(a)]=n;S.cos=S.cos.filter(x=>x!==z);
   go(id);S.open=true;$('dlg').close()},
@@ -302,6 +306,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  const k=b.dataset.k,a=b.dataset.a;
  if(k){
+  wasFresh=fresh;
   if(k==='clear')S.rev='';
   else S.rev=((fresh?'':S.rev)+k).replace(/^0+(?=\d)/,'').slice(0,4);
   fresh=false;
@@ -335,7 +340,7 @@ document.addEventListener('click',e=>{
   dragging=false;if(!d)return;clearTimeout(d.t);
   if(d.on){
    const ids=[...tb.querySelectorAll('[data-a=tab]')].map(x=>x.dataset.v);
-   if(ok&&ids.join()!==S.cos.map(c=>c.id).join())undo=[];S.cos.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id));
+   if(ok&&ids.join()!==S.cos.map(c=>c.id).join())S.cos.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id));
    setTimeout(()=>{moved=false},50);render();
   }
   d=null;
@@ -407,6 +412,35 @@ function mqtt(url,topic,onmsg,onstate){
 }
 
 const parts=x=>{const o={p:x.players,o:x.cos.map(c=>c.id)};for(const c of x.cos){o['c/'+c.id]={type:c.type,name:c.name,...(c.from?{from:c.from}:{})};c.h.forEach((n,i)=>o[`h/${c.id}/${i}`]=n);o[`h/${c.id}/p`]=c.pool;o['r/'+c.id]=c.rev||''}return o};
+const load=o=>{
+ const p=o.p||S.players,ord=o.o||[],at=i=>{const n=ord.indexOf(i);return n<0?99:n};
+ S.players=[...p];
+ S.cos=Object.keys(o).filter(k=>k.startsWith('c/')).map(k=>{const id=k.slice(2),v=o[k];return {id,ab:id,type:v.type,name:v.name,...(Array.isArray(v.from)&&v.from.length===2&&v.from.every(info)?{from:v.from}:{}),pool:o[`h/${id}/p`]||0,h:p.map((_,i)=>o[`h/${id}/${i}`]||0),rev:o['r/'+id]||''}}).sort((a,b)=>at(a.id)-at(b.id));
+ if(!cur()){S.cur=S.cos[0]?.id??null;S.open=false}
+ S.rev=cur()?.rev||'';
+};
+// Undo: every change is noted as "item: before, after". Going back restores only those items, and
+// skips any that someone else has changed since, so other people's input is never rolled back.
+let base=null;
+const same=(a,b)=>JSON.stringify(a??null)===JSON.stringify(b??null);
+const rebase=()=>{base=parts(S)};
+const note=()=>{
+ const now=parts(S),d={};let any=false;
+ if(base)for(const k of new Set([...Object.keys(base),...Object.keys(now)]))if(!same(base[k],now[k])){d[k]=[base[k]??null,now[k]??null];any=true}
+ base=now;if(any){undo.push({d,f:wasFresh});if(undo.length>100)undo.shift()}
+ wasFresh=true;$('undo').disabled=!undo.length;
+};
+const goBack=()=>{
+ while(undo.length){
+  const {d,f}=undo.pop(),o=parts(S),ks=Object.keys(d).filter(k=>same(o[k],d[k][1]));
+  if(!ks.length)continue;
+  for(const k of ks)if(d[k][0]===null)delete o[k];else o[k]=d[k][0];
+  // Bring the company concerned to the front, so the change can be seen.
+  const hit=ks.filter(k=>k[1]==='/').sort().map(k=>k.split('/')).find(x=>o['c/'+x[1]]);
+  load(o);if(hit){S.cur=hit[1];S.open=ks.every(k=>k[0]==='h');S.rev=cur().rev||''}
+  fresh=ks.every(k=>k[0]==='r')?f:true;wasFresh=true;rebase();break;
+ }
+};
 const newer=(a,b)=>!b||a[0]>b[0]||a[0]===b[0]&&a[1]>b[1];
 const ok=(k,v)=>k==='p'?Array.isArray(v)&&v.length>1&&v.length<6&&v.every(x=>typeof x==='string'&&x.length<30)
  :k==='o'?Array.isArray(v)
@@ -415,7 +449,7 @@ const ok=(k,v)=>k==='p'?Array.isArray(v)&&v.length>1&&v.length<6&&v.every(x=>typ
  :/^r\/[A-Z]{2,3}$/.test(k)&&(v===null||/^\d{0,4}$/.test(v));
 
 function joinRoom(secret,fresh_){
- room?.stop();
+ room?.stop();if(!fresh_)undo=[];
  let saved=null;try{const x=JSON.parse(localStorage.getItem(ROOM));if(x?.secret===secret)saved=x}catch(e){}
  // New on every load: two tabs of one browser must count as two writers.
  const me=b64(crypto.getRandomValues(new Uint8Array(6)));
@@ -432,12 +466,9 @@ function joinRoom(secret,fresh_){
  };
  const later=()=>{if(!t2)t2=setTimeout(send,250+Math.random()*900)};
  const apply=()=>{
-  const was=cur(),wasRev=S.rev,p=E.p?.[2]||S.players,ord=E.o?.[2]||[],at=i=>{const n=ord.indexOf(i);return n<0?99:n};
-  S.players=[...p];
-  S.cos=Object.keys(E).filter(k=>k.startsWith('c/')&&E[k][2]).map(k=>{const id=k.slice(2),v=E[k][2];return {id,ab:id,type:v.type,name:v.name,...(Array.isArray(v.from)&&v.from.length===2&&v.from.every(info)?{from:v.from}:{}),pool:E[`h/${id}/p`]?.[2]||0,h:p.map((_,i)=>E[`h/${id}/${i}`]?.[2]||0),rev:E['r/'+id]?.[2]||''}}).sort((a,b)=>at(a.id)-at(b.id));
-  if(!cur()){S.cur=S.cos[0]?.id??null;S.open=false}
-  S.rev=cur()?.rev||'';if(!was||cur()?.id!==was.id||S.rev!==wasRev)fresh=true;
-  undo=[];mark();keep();render();
+  const was=cur(),wasRev=S.rev,o={};for(const [k,x] of Object.entries(E))if(x[2]!==null)o[k]=x[2];
+  load(o);if(!was||cur()?.id!==was.id||S.rev!==wasRev)fresh=true;
+  rebase(); mark();keep();render();
  };
  const got=async(tp,data)=>{
   const {topic,key}=await ready;if(stopped)return;
@@ -473,7 +504,7 @@ function joinRoom(secret,fresh_){
  if(location.hash!=='#r-'+secret)history.replaceState(null,'','#r-'+secret);
  if(fresh_)keep();
  else if(saved&&Object.keys(E).length){try{S.cur=JSON.parse(localStorage.getItem(RKEY))?.cur??null}catch(e){}apply()}
- else{S={...blank(),players:S.players};S.cos=[];S.cur=null;room.waiting=1;t3=setTimeout(()=>{if(room.waiting){room.waiting=2;render()}},9000);keep()}
+ else{S={...blank(),players:S.players};S.cos=[];S.cur=null;rebase();room.waiting=1;t3=setTimeout(()=>{if(room.waiting){room.waiting=2;render()}},9000);keep()}
  pill();render();
  ready.then(({topic})=>{if(!stopped)for(const u of BROKERS)links.push(mqtt(u,topic,got,v=>state(u,v)))});
 }
@@ -481,7 +512,7 @@ function leaveRoom(){
  if(!room)return;const alone=room.waiting;room.stop();room=null;
  try{localStorage.removeItem(ROOM);localStorage.removeItem(RKEY)}catch(e){}
  history.replaceState(null,'',location.href.split('#')[0]);
- if(alone)loadSolo();render();
+ if(alone)loadSolo();rebase();render();
 }
 
 // QR code: byte mode, error level L, versions 1 to 5 (up to 106 characters), mask 0.
@@ -526,7 +557,7 @@ const clean=x=>{
  S.rev=cur()?.rev||'';if(!cur())S.cur=S.cos[0]?.id??null;
 };
 const loadSolo=()=>{S=blank();try{const x=JSON.parse(localStorage.getItem(KEY));if(x?.players&&x.cos)clean(x)}catch(e){}};
-loadSolo();
+loadSolo();rebase();
 {
  let last=null;try{last=JSON.parse(localStorage.getItem(ROOM))?.secret}catch(e){}
  const id=hashRoom()||last;
