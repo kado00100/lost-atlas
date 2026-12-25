@@ -192,7 +192,7 @@ const cur=()=>S.cos.find(c=>c.id===S.cur);
 const calc=(c,rev)=>{const per=Math.floor(rev/units(c));return {per,gets:c.h.map(x=>x*per),tre:Math.max(0,units(c)-held(c))*per}};
 const save=()=>{try{localStorage.setItem(room?RKEY:KEY,JSON.stringify(S))}catch(e){}if(room)room.local()};
 const push=()=>{undo.push(JSON.stringify(S));if(undo.length>50)undo.shift()};
-const keys='<div class="keys num">'+[['1'],['2'],['3'],['4'],['5'],['6'],['7'],['8'],['9'],['0','0','zero'],['back','1字消す','w']]
+const keys='<div class="keys num">'+[['1'],['2'],['3'],['4'],['5'],['6'],['7'],['8'],['9'],['0','0','zero'],['clear','クリア','w']]
  .map(([k,t,c])=>`<button id="k${k}" data-k="${k}" class="${c||''}">${t||k}</button>`).join('')+'</div>';
 // Drawn once, so a key tap only changes the figures around the keypad.
 $('run').innerHTML=`<div id="empty"></div><div id="calc"><div class="rev"><h2 id="cname"></h2><output class="num" id="revout"></output></div>${keys}<p id="unit"><span>1株あたり</span><output class="num" id="one"></output></p><div id="per"></div><div id="msg"></div><div class="acts"><button id="merge" data-a="merge">合併</button><button id="rm" data-a="remove">会社を消去</button></div></div>`;
@@ -299,7 +299,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  const k=b.dataset.k,a=b.dataset.a;
  if(k){
-  if(k==='back')S.rev=S.rev.slice(0,-1);
+  if(k==='clear')S.rev='';
   else S.rev=((fresh?'':S.rev)+k).replace(/^0+(?=\d)/,'').slice(0,4);
   fresh=false;
   cur().rev=S.rev;figures();save();return;
