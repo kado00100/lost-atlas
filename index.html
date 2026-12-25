@@ -107,8 +107,7 @@ main{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);padding-bottom:28
 .rev{margin:-16px -16px 12px;padding:12px 16px;border-radius:10px 10px 0 0;display:flex;align-items:center;gap:10px;justify-content:space-between}
 .rev h2{font-size:24px;overflow-wrap:anywhere}
 .rev small{display:block;font-family:"Hiragino Sans","Noto Sans JP",sans-serif;font-size:14px;font-weight:700;line-height:1.3}
-.from{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
-.from i{font:700 13px/1.3 "Hiragino Sans","Noto Sans JP",sans-serif;padding:2px 7px;border-radius:4px;border:1px solid #fff}
+.nb{display:inline-block}
 #cname{flex:1}
 #revout{flex:none;font-size:54px;text-align:right}
 .keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:8px 0}
@@ -224,8 +223,8 @@ function render(){
  if(!c)$('empty').innerHTML=room?.waiting?`<h2>部屋につないでいます</h2><p>${room.waiting>1?'まだ内容が届きません。部屋を作った人にも、この計算機を開いてもらってください。':'少しお待ちください。'}</p><button id="next" data-a="leave">共有をやめて1人で使う</button>`:`<h2>まだ会社はありません</h2><p>参加者：${S.players.map(esc).join('、')}</p><button id="who" data-a="players">参加者の名前を入れる</button><p>会社が設立されるたびに、1社ずつ追加してください。</p><button id="next" data-a="addco">設立された会社を追加</button>`;
  else{
   const u=units(c),tre=Math.max(0,u-held(c)),over=S.players.filter((p,i)=>c.h[i]>u*.6);
-  $('cname').parentElement.style.cssText=skin(c.ab);$('cname').style.fontSize=c.name.length>9?'19px':'';
-  $('cname').innerHTML=`${c.from?`<span class="from">${c.from.map(k=>`<i style="${skin(k)}">${info(k)[2]}</i>`).join('')}</span>`:''}${esc(c.name)}<small>${c.type==='min'?'中小企業：1株で20％':'大企業：1株で10％'}</small>`;
+  $('cname').parentElement.style.cssText=skinCo(c,12)+(c.from?';padding-top:22px':'');$('cname').style.cssText=c.from?'font-size:min(18px,4.6vw);line-height:1.3':c.name.length>9?'font-size:19px':'';
+  $('cname').innerHTML=`${c.from?c.from.map(k=>`<span class="nb">${info(k)[2]}・</span><wbr>`).join('')+`<span class="nb">${esc(c.name)}</span>`:esc(c.name)}<small>${c.type==='min'?'中小企業：1株で20％':'大企業：1株で10％'}</small>`;
   const st=(k,v,n)=>`<div class="st"><button id="d${k}" data-a="sh" data-v="${k}" data-d="-1" aria-label="${n}の株を減らす" ${v?'':'disabled'}>−</button><output class="num">${v}</output><button id="u${k}" data-a="sh" data-v="${k}" data-d="1" aria-label="${n}の株を増やす" ${tre>0?'':'disabled'}>+</button></div>`;
   $('co').innerHTML=`<div id="shares" class="${S.open?'open':''}"><div class="sum"><div><strong>持ち株</strong><div class="own">${[...S.players.map((p,i)=>[p,c.h[i]]),['会社の金庫',tre],['銀行プール',c.pool]].filter(x=>x[1]).map(([n,v])=>`<span>${esc(n)}</span><b class="num">${v}</b>`).join('')}</div></div><button id="sum" data-a="toggle" aria-expanded="${S.open}">${S.open?'閉じる':'持ち株数の変更'}</button></div>${S.open?`
   <p class="tip">社長株は1枚で2株と数えます。</p>
