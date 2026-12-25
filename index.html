@@ -141,11 +141,12 @@ main{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);padding-bottom:28
 
 <style>
 .book{background:var(--deep);color:var(--paper);padding:24px 0 40px}
-#bshare,#bpl{width:100%;margin-top:14px;background:transparent;color:var(--paper);border-color:#a8697a}
+#bshare,#bpl,#breset{width:100%;margin-top:14px;background:transparent;color:var(--paper);border-color:#a8697a}
 </style>
 <div class="book"><div class="wrap">
 <button data-a="share" id="bshare">みんなで使う（画面の共有）</button>
 <button data-a="players" id="bpl">参加者の変更・新しいゲーム</button>
+<button data-a="reset" id="breset">リセット</button>
 </div></div>
 
 <style>
@@ -153,6 +154,7 @@ dialog{border:0;border-radius:12px;background:var(--paper);color:var(--ink);widt
 dialog::backdrop{background:#1d050bcc}
 dialog h2{font-size:24px;margin-bottom:12px}
 dialog label{display:block;font-size:15px;margin-bottom:10px}
+#doreset{background:#8a1b33;border-color:#8a1b33;color:#fff}
 .foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .foot button{flex:1 1 auto}.foot .go{background:var(--teal);border-color:var(--teal);color:#fff}
 .qr{display:block;width:min(240px,70vw);margin:6px auto 12px;background:#fff;padding:14px;border-radius:8px}
@@ -223,7 +225,7 @@ function render(){
   +'<button id="addco" data-a="addco"><b>＋ 追加</b></button>';
   fit();
  $('merge').hidden=S.cos.filter(x=>x.type==='min').length<2;
- $('addco').hidden=!!room?.waiting;$('bpl').hidden=!!room?.waiting;$('calc').hidden=!c;$('empty').hidden=!!c;$('co').hidden=$('acts').hidden=!c;
+ $('addco').hidden=!!room?.waiting;$('bpl').hidden=$('breset').hidden=!!room?.waiting;$('calc').hidden=!c;$('empty').hidden=!!c;$('co').hidden=$('acts').hidden=!c;
  if(!c)$('empty').innerHTML=room?.waiting?`<h2>部屋につないでいます</h2><p>${room.waiting>1?'まだ内容が届きません。部屋を作った人にも、この計算機を開いてもらってください。':'少しお待ちください。'}</p><button id="next" data-a="leave">共有をやめて1人で使う</button>`:`<h2>まだ会社はありません</h2><p>参加者：${S.players.map(esc).join('、')}</p><button id="who" data-a="players">参加者の名前を入れる</button><p>会社が設立されるたびに、1社ずつ追加してください。</p><button id="next" data-a="addco">設立された会社を追加</button>`;
  else{
   const u=units(c),tre=Math.max(0,u-held(c)),over=S.players.filter((p,i)=>c.h[i]>u*.6);
@@ -245,6 +247,11 @@ function render(){
  save();
 }
 
+function openReset(){
+ $('form').innerHTML=`<h2>リセット</h2><p>参加者の名前、会社、持ち株、収益をすべて消して、最初の状態に戻します。よろしいですか？</p>${room?'<p class="warn">共有中の全員の画面から消えます。</p>':''}<div class="foot"><button type="button" id="cancel" data-a="close">やめる</button><button type="button" id="doreset" data-a="doreset">すべて消す</button></div>`;
+ $('form').onsubmit=e=>e.preventDefault();
+ $('dlg').showModal();
+}
 function openPlayers(isNew){
  // An unnamed "プレイヤーN" is shown as an empty field, unless that person already holds shares.
  const shown=i=>{const n=S.players[i]||'';return n==='プレイヤー'+(i+1)&&(isNew||!S.cos.some(c=>c.h[i]))?'':n};
@@ -293,6 +300,7 @@ const act={
   S.cos.push({id,type:t,ab:v,name:info(v)[2]+'社',h:S.players.map(()=>0),pool:0});
   go(id);S.open=true;$('dlg').close()},
  undo(){goBack()},
+ doreset(){S=blank();fresh=true;$('dlg').close();scrollTo(0,0)},
  delco(){S.cos=S.cos.filter(c=>!pair.includes(c.id));if(pair.includes(S.cur))go(S.cos[0]?.id);$('dlg').close()},
  domerge(b){const [a,z]=pair.map(i=>S.cos.find(x=>x.id===i)),id=b.dataset.v,v=id;if(!a||!z||S.cos.some(x=>x.id===id))return $('dlg').close();
   const n={id,type:'maj',ab:v,name:info(v)[2]+'社',from:[a.ab,z.ab],h:S.players.map((_,i)=>(a.h[i]||0)+(z.h[i]||0)),pool:a.pool+z.pool};
@@ -313,6 +321,7 @@ document.addEventListener('click',e=>{
   cur().rev=S.rev;figures();save();return;
  }
  if(a==='share')return openShare();
+ if(a==='reset')return openReset();
  if(a==='players')return openPlayers(false);
  if(a==='new')return openPlayers(true);
  if(a==='remove'){pair=[];return openRemove()}
