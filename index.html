@@ -218,7 +218,7 @@ function render(){
   fit();
  $('merge').hidden=S.cos.filter(x=>x.type==='min').length<2;
  $('addco').hidden=!!room?.waiting;$('bpl').hidden=!!room?.waiting;$('calc').hidden=!c;$('empty').hidden=!!c;$('co').hidden=!c;
- if(!c)$('empty').innerHTML=room?.waiting?`<h2>部屋につないでいます</h2><p>${room.waiting>1?'まだ内容が届きません。部屋を作った人にも、この計算機を開いてもらってください。':'少しお待ちください。'}</p><button id="next" data-a="leave">共有をやめて1人で使う</button>`:`<h2>まだ会社はありません</h2><p>参加者：${S.players.map(esc).join('、')}</p><button id="who" data-a="players">参加者の人数と名前を決める</button><p>会社が設立されるたびに、1社ずつ追加してください。</p><button id="next" data-a="addco">設立された会社を追加</button>`;
+ if(!c)$('empty').innerHTML=room?.waiting?`<h2>部屋につないでいます</h2><p>${room.waiting>1?'まだ内容が届きません。部屋を作った人にも、この計算機を開いてもらってください。':'少しお待ちください。'}</p><button id="next" data-a="leave">共有をやめて1人で使う</button>`:`<h2>まだ会社はありません</h2><p>参加者：${S.players.map(esc).join('、')}</p><button id="who" data-a="players">参加者の名前を入れる</button><p>会社が設立されるたびに、1社ずつ追加してください。</p><button id="next" data-a="addco">設立された会社を追加</button>`;
  else{
   const u=units(c),tre=Math.max(0,u-held(c)),over=S.players.filter((p,i)=>c.h[i]>u*.6);
   $('cname').innerHTML=`${esc(c.name)}<small>${c.type==='min'?'中小企業：1株で20％':'大企業：1株で10％'}</small>`;
@@ -239,19 +239,20 @@ function render(){
 }
 
 function openPlayers(isNew){
- const n=S.players.length;
- $('form').innerHTML=`<h2>${isNew?'新しいゲーム':'参加者'}</h2><label>人数<select id="pn">${[2,3,4,5].map(x=>`<option ${x===n?'selected':''} value="${x}">${x}人</option>`).join('')}</select></label>
- ${[0,1,2,3,4].map(i=>`<label id="pl${i}">${i+1}人目の名前<input id="pi${i}" maxlength="12" value="${esc(S.players[i]||'プレイヤー'+(i+1))}"></label>`).join('')}
- <p class="warn">${isNew?'今の会社はすべて消えます。'+(room?'共有中の全員の画面から消えます。':'')+'すぐ後なら「元に戻す」で戻せます。':'人数を減らすと、外れた人の持ち株は会社の金庫に戻ります。'}</p>
+ // An unnamed "プレイヤーN" is shown as an empty field, unless that person already holds shares.
+ const shown=i=>{const n=S.players[i]||'';return n==='プレイヤー'+(i+1)&&(isNew||!S.cos.some(c=>c.h[i]))?'':n};
+ $('form').innerHTML=`<h2>${isNew?'新しいゲーム':'参加者'}</h2><p class="tip">参加する人の名前だけ入れてください（2〜5人）。空欄の人は表示されません。</p>
+ ${[0,1,2,3,4].map(i=>`<label>${i+1}人目<input id="pi${i}" maxlength="12" autocomplete="off" value="${esc(shown(i))}"></label>`).join('')}
+ <p class="warn" id="few" hidden>2人以上の名前を入れてください。</p>
+ <p class="warn">${isNew?'今の会社はすべて消えます。'+(room?'共有中の全員の画面から消えます。':'')+'すぐ後なら「元に戻す」で戻せます。':'名前を消して空欄にすると、その人の持ち株は会社の金庫に戻ります。'}</p>
  <div class="foot"><button type="button" id="cancel" data-a="close">やめる</button>${isNew?'':'<button type="button" id="newg" data-a="new">新しいゲーム</button>'}<button class="go">${isNew?'始める':'決定'}</button></div>`;
- const vis=()=>{for(let i=0;i<5;i++)$('pl'+i).hidden=i>=+$('pn').value};
- $('pn').onchange=vis;vis();
- $('form').onsubmit=e=>{e.preventDefault();push();
-  const names=[...Array(+$('pn').value)].map((_,i)=>$('pi'+i).value.trim()||'プレイヤー'+(i+1));
-  if(isNew)S=blank();
-  S.players=names;S.cos.forEach(c=>c.h=names.map((_,i)=>c.h[i]||0));
+ $('form').onsubmit=e=>{e.preventDefault();
+  const on=[0,1,2,3,4].map(i=>[i,$('pi'+i).value.trim()]).filter(x=>x[1]);
+  if(on.length<2){$('few').hidden=false;return}
+  push();if(isNew)S=blank();
+  S.players=on.map(x=>x[1]);S.cos.forEach(c=>c.h=on.map(([i])=>c.h[i]||0));
   $('dlg').close();render()};
- if(!$('dlg').open)$('dlg').showModal();fit();
+ if(!$('dlg').open)$('dlg').showModal();
 }
 function openCo(c){
  const used=S.cos.map(x=>x.ab),grid=(t,l)=>'<div class="pick">'+l.map(([a,,y])=>`<button type="button" id="pk${a}" data-a="pick" data-t="${t}" data-v="${a}" style="${skin(a)}" ${used.includes(a)?'disabled':''}><b>${split(y)}${LONG.includes(a)?'＊':''}</b></button>`).join('')+'</div>';
