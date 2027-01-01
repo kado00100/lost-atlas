@@ -139,6 +139,7 @@ main{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);padding-bottom:28
 #pay span{overflow-wrap:anywhere;font-size:14px}
 #pay b{font-size:25px;font-weight:400}
 #pay{align-self:stretch}
+#pay.hold{background:#8a1b33}#pay.hold .big{border-color:#8a1b33}
 #pay .z b{color:#ffffffb0}
 #strip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin:10px 0 8px;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fffaf0;text-align:center}
 #strip:empty{display:none}
@@ -292,14 +293,19 @@ const outcome=p=>{
  const q=plan(c,total(c.rev),p.m);if((p.m==='zero')!==!total(c.rev))return null;
  return {c,to:step(c.price,q.n),why:(p.m==='pay'?'配当：':'')+q.why,up:q.n>0,ok:{pay:'配当する',hold:'留保する',zero:'決定'}[p.m]};
 };
+const drop=()=>{pend=null;$('toast').hidden=true;figures()};
 const question=()=>{
- const o=pend&&outcome(pend);if(!o){pend=null;$('toast').hidden=true;return}
+ const o=pend&&outcome(pend);if(!o)return drop();
+ figures();
  sheet([{co:o.c.ab,name:o.c.name,from:o.c.price,to:o.to}],o.why,o.up,`<button id="tno" data-a="no">戻す</button><button id="tyes" data-a="yes" class="${pend.m==='pay'?'go':'go red'}">${o.ok}</button>`);
 };
 
 function figures(){
  const c=cur();if(!c)return;
- const rev=total(S.rev),r=calc(c,rev);
+ const rev=total(S.rev),hold_=pend?.m==='hold'&&pend.id===c.id,
+  // While "留保する" is being asked, the panel shows where the money would go: all of it to the treasury.
+  r=hold_?{per:0,gets:S.players.map(()=>0),tre:rev}:calc(c,rev);
+ $('pay').className=hold_?'hold':'';
  $('pnum').textContent=c.price??'入力';
  $('sr').hidden=!full(c);$('sr').innerHTML=full(c)?`株式ラウンド後<b class="num">▲1 → ${step(c.price,1)}</b>`:'';
  $('pay').innerHTML=`<div class="big"><span>収益</span><b id="revout" class="num${fresh&&rev?' old':''}">${rev}</b></div>`+[...S.players.map((p,i)=>[p,r.gets[i]]),['会社の金庫',r.tre]].map(([n,v])=>`<div class="${v?'':'z'}"><span>${esc(n)}</span><b class="num">${v}</b></div>`).join('');
@@ -432,10 +438,10 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button');
  // A tap outside the sheet puts it away; an open question is then dropped with nothing changed.
  const asked=pend;
- if(!e.target.closest('#toast')){pend=null;$('toast').hidden=true}
+ if(!e.target.closest('#toast'))drop();
  if(!b)return;
  const k=b.dataset.k,a=b.dataset.a;
- if(a==='no'||asked&&a==='undo'){pend=null;$('toast').hidden=true;return}
+ if(a==='no'||asked&&a==='undo')return drop();
  if(a==='ask'){pend={id:S.cur,m:b.dataset.v,t:cur().t};return question()}
  if(k){
   wasFresh=fresh;
