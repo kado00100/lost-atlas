@@ -123,7 +123,7 @@ main{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);padding-bottom:28
 .rev h2{font-size:24px;overflow-wrap:anywhere}
 .rev small{display:block;font-family:"Hiragino Sans","Noto Sans JP",sans-serif;font-size:14px;font-weight:700;line-height:1.3}
 .nb{display:inline-block}
-@media(max-width:350px){#strip small{font-size:10px;letter-spacing:-.06em;white-space:nowrap}#pay span{font-size:12px;letter-spacing:-.04em}h2 .nb{font-size:.84em}.keys button{white-space:nowrap}.keys button.w{font-size:12px;padding:0;letter-spacing:-.04em}}
+@media(max-width:350px){#sell>span,#issue>span{font-size:13px;letter-spacing:-.04em;white-space:nowrap}#strip small{font-size:10px;letter-spacing:-.06em;white-space:nowrap}#pay span{font-size:12px;letter-spacing:-.04em}h2 .nb{font-size:.84em}.keys button{white-space:nowrap}.keys button.w{font-size:12px;padding:0;letter-spacing:-.04em}}
 #cname{flex:1}
 #revout.old{opacity:.6}
 #pay .big{background:#fffaf0;color:var(--ink);margin:-4px -10px 2px;padding:3px 10px;border-radius:6px 6px 0 0;border:1px solid var(--teal)}
@@ -176,6 +176,10 @@ main{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);padding-bottom:28
 #toast .u{color:var(--teal)}#toast .d{color:#8a1b33}
 #toast .foot{margin-top:8px}
 #toast .red{background:#8a1b33;border-color:#8a1b33}
+#toast{max-height:calc(100% - 24px);overflow:auto}
+#toast .sl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;border-top:1px solid var(--line);padding:6px 0}#toast p+.sl{margin-top:8px}
+#toast .sl div{display:flex;gap:6px;margin-left:auto}#toast .sl span{overflow-wrap:anywhere;line-height:1.25}#toast .sl button{flex:none;width:44px;padding:0;font-size:15px;white-space:nowrap}
+#toast .sl button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 #toast p{margin:4px 0 0;font-size:15px;line-height:1.4}
 .grid5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:8px 0 12px}
 .grid5 button{padding:0;font-size:20px;border-top:5px solid var(--z,#e4d8bd)}
@@ -203,7 +207,6 @@ main{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);padding-bottom:28
 dialog{border:0;border-radius:12px;background:var(--paper);color:var(--ink);width:min(440px,calc(100vw - 32px));padding:18px;max-height:88vh;max-height:88dvh;overflow:auto}
 dialog::backdrop{background:#04121ecc}
 dialog h2{font-size:24px;margin-bottom:12px}
-dialog .sl{border-top:1px solid var(--line);padding:10px 0}.sl small{font-size:14px;color:var(--soft);margin-left:10px}.sl .grid5{margin:6px 0 0}.sl .grid5 button{font-size:18px;white-space:nowrap}
 dialog label{display:block;font-size:15px;margin-bottom:10px}
 #doreset{background:#8a1b33;border-color:#8a1b33;color:#fff}
 .foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
@@ -282,11 +285,11 @@ const row=(c,from)=>({co:c.ab,name:c.name,from,to:c.price});
 let seen=0,hushT,priceOf=null;
 // One sheet serves both a question (pend: nothing has changed yet) and a notice (already done).
 let pend=null;
-function sheet(rows,why,up,buttons){
+function sheet(rows,why,up,buttons,extra=''){
  const one=rows.length===1,x=rows[0],g=x.from==null?0:gap(x.from,x.to);
  const token=!one||x.from==null?'':x.to===0?'株価が0になり、|倒産です。':g>0?`トークンを右へ${g}つ|動かします。`:g<0?`トークンを左へ${-g}つ|動かします。`:x.to===500&&up?'一番上なので、|株価は動きません。':'トークンを|同じスペースの|一番下へ。';
  const t=$('toast');clearTimeout(hushT);t.className=one?'':'many';
- t.innerHTML=rows.map(x=>{const g=x.from==null?null:gap(x.from,x.to);return `<span class="r"><span class="c" style="${skin(x.co)}"><b>${split(x.name)}</b></span><span class="p num">${x.from==null?'':`${+x.from} → `}${+x.to}</span>${g===null?'':`<span class="m ${g>0?'u':g<0?'d':''}">${mv(g)}</span>`}</span>`}).join('')+`<p><strong>${ph(esc(why).replace('：','：|').replace('株を銀行','株を|銀行'))}</strong>${token?'<br>'+ph(token):''}</p><div class="foot">${buttons}</div>`;
+ t.innerHTML=rows.map(x=>{const g=x.from==null?null:gap(x.from,x.to);return `<span class="r"><span class="c" style="${skin(x.co)}"><b>${split(x.name)}</b></span><span class="p num">${x.from==null?'':`${+x.from} → `}${+x.to}</span>${g===null?'':`<span class="m ${g>0?'u':g<0?'d':''}">${mv(g)}</span>`}</span>`}).join('')+`<p><strong>${ph(esc(why).replace('：','：|').replace('株を銀行','株を|銀行'))}</strong>${token?'<br>'+ph(token):''}</p>${extra}<div class="foot">${buttons}</div>`;
  t.hidden=false;fit();
 }
 function announce(own){
@@ -304,15 +307,20 @@ const outcome=p=>{
  const c=S.cos.find(x=>x.id===p.id);if(!c||!c.price||c.t!==p.t)return null; // its price has moved meanwhile
  if(p.m==='issue')return units(c)-held(c)<1?null:{c,to:step(c.price,-1),why:'株の発行：金庫の1株を銀行プールへ',ok:'発行する'};
  // One sale drops the price one space, however many shares are in it.
+ if(p.m==='sell'&&p.i==null)return c.h.some((_,i)=>canSell(c,i))?{c,to:step(c.price,-1),why:'株の売却：売る株数を選ぶ',ok:'売却する',wait:true}:null;
  if(p.m==='sell')return S.players[p.i]!==p.who||p.n>canSell(c,p.i)?null:{c,to:step(c.price,-1),why:`株の売却：${p.who}の${p.n}株を銀行プールへ`,ok:'売却する'};
  const q=plan(c,total(c.rev),p.m);if((p.m==='zero')!==!total(c.rev))return null;
  return {c,to:step(c.price,q.n),why:(p.m==='pay'?'配当：':'')+q.why,up:q.n>0,ok:{pay:'配当する',hold:'留保する',zero:'決定'}[p.m]};
 };
 const drop=()=>{pend=null;$('toast').hidden=true;figures()};
+const sellers=c=>{
+ const all=S.players.map((p,i)=>[p,i,canSell(c,i)]).filter(x=>c.h[x[1]]);
+ return all.map(([p,i,n])=>n?`<div class="sl"><span>${esc(p)}</span><div>${Array.from({length:n},(_,k)=>`<button id="sl${i}_${k+1}" data-a="sellask" data-v="${i}" data-n="${k+1}" aria-pressed="${pend.i===i&&pend.n===k+1}" aria-label="${esc(p)}が${k+1}株を売る">${k+1}株</button>`).join('')}</div></div>`:'').join('');
+};
 const question=()=>{
  const o=pend&&outcome(pend);if(!o)return drop();
  figures();
- sheet([{co:o.c.ab,name:o.c.name,from:o.c.price,to:o.to}],o.why,o.up,`<button id="tno" data-a="no">戻す</button><button id="tyes" data-a="yes" class="${pend.m==='pay'?'go':'go red'}">${o.ok}</button>`);
+ sheet([{co:o.c.ab,name:o.c.name,from:o.c.price,to:o.to}],o.why,o.up,`<button id="tno" data-a="no">戻す</button><button id="tyes" data-a="yes" class="${pend.m==='pay'?'go':'go red'}" ${o.wait?'disabled':''}>${o.ok}</button>`,pend.m==='sell'?sellers(o.c):'');
 };
 
 function figures(){
@@ -349,7 +357,7 @@ function render(){
  $('addco').hidden=!!room?.waiting;$('bpl').hidden=$('breset').hidden=!!room?.waiting;$('calc').hidden=!c;$('empty').hidden=!!c;$('co').hidden=$('acts').hidden=!c;
  if(!c)$('empty').innerHTML=room?.waiting?`<h2>部屋につないでいます</h2><p>${ph(room.waiting>1?'まだ内容が|届きません。/部屋を作った人にも、|この計算機を|開いてもらってください。':'少しお待ちください。')}</p><button id="next" data-a="leave">共有をやめて1人で使う</button>`:`<h2>まだ会社はありません</h2><p>${ph('参加者：|'+names(S.players))}</p><button id="who" data-a="players">参加者の名前を入れる</button><p>${ph('会社が設立されるたびに、|1社ずつ|追加してください。')}</p><button id="next" data-a="addco">設立された会社を追加</button>`;
  else{
-  const u=units(c),tre=Math.max(0,u-held(c)),over=S.players.filter((p,i)=>c.h[i]>u*.6);
+  const most=Math.max(0,...S.players.map((_,i)=>canSell(c,i))),u=units(c),tre=Math.max(0,u-held(c)),over=S.players.filter((p,i)=>c.h[i]>u*.6);
   $('cname').parentElement.style.cssText=skinCo(c,12)+(c.from?';padding-top:22px':'');$('cname').style.cssText=c.from?'font-size:min(18px,4.6vw);line-height:1.3':c.name.length>9?'font-size:19px':'';
   $('cname').innerHTML=`${c.from?c.from.map(k=>`<span class="nb">${info(k)[2]}・</span><wbr>`).join('')+`<span class="nb">${esc(c.name)}</span>`:esc(c.name)}<small class="each">1株あたり<b id="one"></b></small>`;
   const st=(k,v,n)=>`<div class="st"><button id="d${k}" data-a="sh" data-v="${k}" data-d="-1" aria-label="${n}の株を減らす" ${v?'':'disabled'}>−</button><output class="num">${v}</output><button id="u${k}" data-a="sh" data-v="${k}" data-d="1" aria-label="${n}の株を増やす" ${tre>0?'':'disabled'}>+</button></div>`;
@@ -359,7 +367,7 @@ function render(){
   <div class="row"><div class="n">会社の金庫<small>残りを自動計算</small></div><div class="st"><output class="num" style="width:120px">${tre}</output></div></div>
   <div class="row"><div class="n">銀行プール<small>配当なし</small></div>${st('p',c.pool,'銀行プール')}</div>
   ${c.price?`<button id="issue" data-a="ask" data-v="issue" ${tre?'':'disabled'}>${tre?`<b>株を1株発行</b><span>株価 ${c.price} → ${step(c.price,-1)}　銀行プール ${c.pool} → ${c.pool+1}</span>`:'<b>発行できる株はありません</b><span>会社の金庫に株が残っていません</span>'}</button>
-  <button id="sell" data-a="sell" ${S.players.some((p,i)=>canSell(c,i))?'':'disabled'}>${S.players.some((p,i)=>canSell(c,i))?`<b>株を売却</b><span>株価 ${c.price} → ${step(c.price,-1)}　${ph('何株でも|1つだけ下がる')}</span>`:`<b>売却できる株はありません</b><span>${ph(c.h.some(x=>x)?'社長株か|銀行プールの|上限のため':'参加者の|持ち株がありません')}</span>`}</button>`:''}`:''}</div>
+  <button id="sell" data-a="ask" data-v="sell" ${most?'':'disabled'}>${most?`<b>株を売却</b><span>株価 ${c.price} → ${step(c.price,-1)}　銀行プール ${c.pool} → ${c.pool+1}${most>1?'〜'+(c.pool+most):''}</span>`:`<b>売却できる株はありません</b><span>${ph(c.h.some(x=>x)?'社長株か|銀行プールの|上限のため':'参加者の|持ち株がありません')}</span>`}</button>`:''}`:''}</div>
   ${held(c)>u?`<p class="warn">${ph(`株の合計が|${held(c)-u}株|多くなっています。/持ち株数を|確認してください。`)}</p>`:''}
   ${over.length?`<p class="warn">${ph(names(over)+'の|持ち株が|上限の60％を|超えています。')}</p>`:''}
   ${c.pool>u/2?`<p class="warn">${ph('銀行プールの株が|上限の50％を|超えています。')}</p>`:''}`;
@@ -414,13 +422,6 @@ function openPrice(isNew){
 // Owned entirely by players: the price rises one space when a stock round ends.
 const full=c=>c.price&&c.price<500&&!c.pool&&held(c)===units(c);
 const merged=()=>{const [a,z]=pair.map(i=>S.cos.find(x=>x.id===i));return a?.price&&z?.price?{a,z,avg:(a.price+z.price)/2,to:floorTo((a.price+z.price)/2)}:null};
-function openSell(){
- const c=cur();if(!c?.price)return;
- const all=S.players.map((p,i)=>[p,i,canSell(c,i)]).filter(x=>c.h[x[1]]),cut=all.some(x=>x[2]<c.h[x[1]]);
- $('form').innerHTML=`<h2>株を売却</h2><p class="tip">${ph('売る人の|株数を|選んでください。')}</p>${all.map(([p,i,n])=>`<div class="sl"><div>${esc(p)}<small>${c.h[i]}株</small></div>${n?`<div class="grid5 num">${Array.from({length:n},(_,k)=>`<button type="button" id="sl${i}_${k+1}" data-a="sellask" data-v="${i}" data-n="${k+1}" aria-label="${esc(p)}が${k+1}株を売る">${k+1}株</button>`).join('')}</div>`:'<small>売却できません</small>'}</div>`).join('')}
- ${cut?`<p class="tip">${ph('社長がいなくなる株数と、|銀行プールが|50％を超える株数は|選べません。')}</p>`:''}<button type="button" id="cancel" data-a="close">やめる</button>`;
- $('form').onsubmit=e=>e.preventDefault();$('dlg').showModal();
-}
 function openRemove(){
  $('form').innerHTML=`<h2>会社を消去</h2><strong>消す会社を選ぶ（何社でも）</strong><div class="pick">${S.cos.map(x=>`<button type="button" id="dl${x.id}" data-a="dpick" data-v="${x.id}" style="${skinCo(x,11)}" aria-pressed="${pair.includes(x.id)}"><b>${pair.includes(x.id)?'✓ ':''}${split(x.name)}</b></button>`).join('')}</div>
  <div class="foot"><button type="button" id="cancel" data-a="close">やめる</button><button type="button" class="go" id="dogo" data-a="delco" ${pair.length?'':'disabled'}>${pair.length?pair.length+'社を消去':'消去'}</button></div>`;
@@ -435,7 +436,7 @@ const act={
  sh(b){const c=cur(),k=b.dataset.v,d=+b.dataset.d;S.open=true;if(k==='p')c.pool+=d;else c.h[k]+=d},
  toggle(){S.open=!S.open},
  setp(b){const c=S.cos.find(x=>x.id===priceOf);if(c){setPrice(c,+b.dataset.v)}$('dlg').close()},
- yes(){const o=pend&&outcome(pend),m=pend?.m,{i,n}=pend||{};pend=null;$('toast').hidden=true;if(!o)return;
+ yes(){const o=pend&&outcome(pend),m=pend?.m,{i,n}=pend||{};pend=null;$('toast').hidden=true;if(!o||o.wait)return;
   const c=o.c,from=c.price;setPrice(c,o.to);
   if(m==='issue')c.pool++;
   if(m==='sell'){c.h[i]-=n;c.pool+=n}
@@ -473,8 +474,7 @@ document.addEventListener('click',e=>{
   fresh=false;
   cur().rev=S.rev;figures();save();return;
  }
- if(a==='sellask'){const i=+b.dataset.v;$('dlg').close();pend={id:S.cur,m:'sell',t:cur().t,i,who:S.players[i],n:+b.dataset.n};return question()}
- if(a==='sell')return openSell();
+ if(a==='sellask'){if(!pend)return;const i=+b.dataset.v;Object.assign(pend,{i,who:S.players[i],n:+b.dataset.n});return question()}
  if(a==='share')return openShare();
  if(a==='reset')return openReset();
  if(a==='price'){priceOf=S.cur;return openPrice(false)}
