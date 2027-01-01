@@ -36,10 +36,9 @@ header svg{display:block;width:100%;height:clamp(84px,22.4vw,230px)}
 header .t{position:absolute;left:0;right:0;top:8px}
 header h1{font-size:clamp(17px,5.6vw,46px);padding-right:70px;white-space:nowrap;color:var(--deep)}
 #undo{position:absolute;right:max(16px,calc((100vw - 1088px)/2));top:4px;font-weight:700;padding:6px 16px}
-#pill{display:block;margin-top:3px;min-height:0;padding:2px 10px;font-size:13px;font-weight:700;border-radius:20px;background:var(--teal);color:#fff;border:0}
+#pill{display:block;margin-top:4px;min-height:0;padding:2px 10px;font-size:13px;font-weight:700;border-radius:20px;background:var(--teal);color:#fff;border:0}
 #pill[hidden]{display:none}
 #pill.off{background:#7a3b1d}
-header p{margin:0;font-size:14px;font-weight:700;color:var(--deep)}
 </style>
 <header>
 <svg viewBox="0 0 800 250" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -66,7 +65,7 @@ header p{margin:0;font-size:14px;font-weight:700;color:var(--deep)}
 <path stroke="#f6d9a4" stroke-width="3" d="M386 198h40"/>
 </g>
 </svg>
-<div class="t"><div class="wrap"><h1>ロストアトラス配当計算機</h1><p>非公式・バージョン2</p><button id="pill" data-a="share" hidden></button><button id="undo" data-a="undo" disabled>戻す</button></div></div>
+<div class="t"><div class="wrap"><h1>ロストアトラス配当計算機</h1><button id="pill" data-a="share" hidden></button><button id="undo" data-a="undo" disabled>戻す</button></div></div>
 </header>
 
 <style>
@@ -194,13 +193,15 @@ main{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);padding-bottom:28
 </main>
 
 <style>
-.book{background:var(--deep);color:var(--paper);padding:24px 0 40px}
+.book{background:var(--deep);color:var(--paper);padding:24px 0 24px}
+#ver{margin:22px 0 0;text-align:center;font-size:13px;color:#b9cbd8}
 #bshare,#bpl,#breset{width:100%;margin-top:14px;background:transparent;color:var(--paper);border-color:#6b93ad}
 </style>
 <div class="book"><div class="wrap">
 <button data-a="share" id="bshare">みんなで使う（画面の共有）</button>
 <button data-a="players" id="bpl">参加者の変更・新しいゲーム</button>
 <button data-a="reset" id="breset">リセット</button>
+<p id="ver">非公式・バージョン2</p>
 </div></div>
 
 <style>
