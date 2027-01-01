@@ -118,6 +118,7 @@ main{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);padding-bottom:28
 .rev h2{font-size:24px;overflow-wrap:anywhere}
 .rev small{display:block;font-family:"Hiragino Sans","Noto Sans JP",sans-serif;font-size:14px;font-weight:700;line-height:1.3}
 .nb{display:inline-block}
+@media(max-width:350px){#strip small{font-size:10px;letter-spacing:-.06em;white-space:nowrap}#pay span{font-size:12px;letter-spacing:-.04em}h2 .nb{font-size:.84em}.keys button{white-space:nowrap}.keys .w{font-size:12px;padding:0;letter-spacing:-.04em}}
 #cname{flex:1}
 #price{flex:none;text-align:center;min-width:92px;padding:4px 10px;background:#fffaf0;color:var(--ink);border-color:#0003;line-height:1.1}
 #price small{display:block;font-size:13px;font-weight:700}
@@ -217,7 +218,7 @@ dialog label{display:block;font-size:15px;margin-bottom:10px}
 <script>
 {
 const $=i=>document.getElementById(i);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const esc=s=>String(s).replace(/[&<>"'|\/]/g,c=>'&#'+c.charCodeAt(0)+';');
 // Names and colours as printed in the Japanese rulebook; the kana are readings, not official names.
 const MIN=[['AD','Adaptive','アダプティブ','#8a6fb8'],['OV','Overnight','オーバーナイト','#2b2624'],['BR','Bridging','ブリッジング','#4fb3ab'],['SP','Spacious','スペイシャス','#a5d08a'],['EA','Expansive','エクスパンシブ','#ee8fa6'],['SU','Suburban','サバーバン','#f4b9a0'],['RE','Resourceful','リソースフル','#f3dcae'],['AG','Agricultural','アグリカルチュラル','#2f7146'],['TU','Tunneling','トンネリング','#a89f93'],['EM','Eastern Mining','イースタンマイニング','#b27a4f'],['NP','Northern Port','ノーザンポート','#22558a'],['ER','Express','エクスプレス','#a03236']];
 const MAJ=[['CON','Consortium','コンソーシアム','#d8372f'],['UNI','Union','ユニオン','#ef8733'],['SYS','System','システム','#f2bd3a'],['INT','International','インターナショナル','#8fbfdd'],['FED','Federation','フェデレーション','#77ad4c'],['EXP','Experiment','エクスペリメント','#8a4f9e']];
@@ -233,6 +234,9 @@ let S=blank(),undo=[],pair=[],fresh=true,wasFresh=true;
 
 const units=c=>c.type==='min'?5:10;
 const held=c=>c.h.reduce((a,b)=>a+b,0)+c.pool;
+// Japanese text may break only at "|" (between phrases); "/" starts a new line. Input must already be escaped.
+const ph=t=>t.split('/').map(l=>l.split('|').map(x=>`<span class="nb">${x}</span>`).join('<wbr>')).join('<br>');
+const names=l=>l.map((n,i)=>esc(n)+(i<l.length-1?'、':'')).join('|');
 const split=n=>esc(n.replace(/社$/,'')).replace(/^(アグリ|イースタン|インター)(?=カルチュラル|マイニング|ナショナル)/,'$1<br>');
 // Shrink a name until it fits its button, whatever the screen width or the phone's text size.
 const fit=()=>document.querySelectorAll('#tabs b,.pick b,#toast .c b').forEach(b=>{
@@ -276,9 +280,9 @@ let seen=0,hushT,priceOf=null;
 let pend=null;
 function sheet(rows,why,up,buttons){
  const one=rows.length===1,x=rows[0],g=x.from==null?0:gap(x.from,x.to);
- const token=!one||x.from==null?'':x.to===0?'株価が0になり、倒産です。':g>0?`トークンを右へ${g}つ動かします。`:g<0?`トークンを左へ${-g}つ動かします。`:x.to===500&&up?'一番上なので、株価は動きません。':'株価はそのまま。トークンを同じスペースの一番下へ。';
+ const token=!one||x.from==null?'':x.to===0?'株価が0になり、|倒産です。':g>0?`トークンを右へ${g}つ|動かします。`:g<0?`トークンを左へ${-g}つ|動かします。`:x.to===500&&up?'一番上なので、|株価は動きません。':'株価はそのまま。/トークンを|同じスペースの|一番下へ。';
  const t=$('toast');clearTimeout(hushT);t.className=one?'':'many';
- t.innerHTML=rows.map(x=>{const g=x.from==null?null:gap(x.from,x.to);return `<span class="r"><span class="c" style="${skin(x.co)}"><b>${split(x.name)}</b></span><span class="p num">${x.from==null?'':`${+x.from} → `}${+x.to}</span>${g===null?'':`<span class="m ${g>0?'u':g<0?'d':''}">${mv(g)}</span>`}</span>`}).join('')+`<p><strong>${esc(why)}</strong>　${token}</p><div class="foot">${buttons}</div>`;
+ t.innerHTML=rows.map(x=>{const g=x.from==null?null:gap(x.from,x.to);return `<span class="r"><span class="c" style="${skin(x.co)}"><b>${split(x.name)}</b></span><span class="p num">${x.from==null?'':`${+x.from} → `}${+x.to}</span>${g===null?'':`<span class="m ${g>0?'u':g<0?'d':''}">${mv(g)}</span>`}</span>`}).join('')+`<p><strong>${ph(esc(why).replace('：','：|'))}</strong>${token?'<br>'+ph(token):''}</p><div class="foot">${buttons}</div>`;
  t.hidden=false;fit();
 }
 function announce(own){
@@ -308,18 +312,18 @@ function figures(){
  $('pay').className=hold_?'hold':'';
  $('pnum').textContent=c.price??'入力';
  $('sr').hidden=!full(c);$('sr').innerHTML=full(c)?`株式ラウンド後<b class="num">▲1 → ${step(c.price,1)}</b>`:'';
- $('pay').innerHTML=`<div class="big"><span>収益</span><b id="revout" class="num${fresh&&rev?' old':''}">${rev}</b></div>`+[...S.players.map((p,i)=>[p,r.gets[i]]),['会社の金庫',r.tre]].map(([n,v])=>`<div class="${v?'':'z'}"><span>${esc(n)}</span><b class="num">${v}</b></div>`).join('');
+ $('pay').innerHTML=`<div class="big"><span>収益</span><b id="revout" class="num${fresh&&rev?' old':''}">${rev}</b></div>`+[...S.players.map((p,i)=>[p,r.gets[i]]),['会社の金庫',r.tre]].map(([n,v])=>`<div class="${v?'':'z'}"><span>${n==='会社の金庫'?ph('会社の|金庫'):esc(n)}</span><b class="num">${v}</b></div>`).join('');
  $('one').textContent=r.per;
- $('msg').innerHTML=rev%units(c)?'<p class="warn">1株分が割り切れないため、端数を切り捨てています。</p>':'';
- if(c.price==null){$('strip').innerHTML='';$('move').innerHTML='<button class="one" id="needp" data-a="price"><b>株価を入れる</b><small>上がり下がりを計算できるようになります</small></button>';return}
+ $('msg').innerHTML=rev%units(c)?`<p class="warn">${ph('1株分が|割り切れないため、|端数を|切り捨てています。')}</p>`:'';
+ if(c.price==null){$('strip').innerHTML='';$('move').innerHTML='<button class="one" id="needp" data-a="price"><b>株価を入れる</b><small>'+ph('上がり下がりを|計算できるようになります')+'</small></button>';return}
  // The strip shows, on a piece of the track, where each choice would lead.
  const pay=c.price?plan(c,rev,'pay'):null,hold=c.price?plan(c,rev,'hold'):null,at=c.price;
  const tag={};const put=(p,t,k)=>{tag[p]=tag[p]?[tag[p][0]+'・'+t,tag[p][1]]:[t,k]};
  put(at,'今','now');if(pay){if(rev)put(step(at,pay.n),'配当','up');put(step(at,-1),rev?'留保':'なし','dn')}
  const s0=Math.min(TRACK.length-6,Math.max(0,TRACK.indexOf(at)-2));
  $('strip').innerHTML=TRACK.slice(s0,s0+6).map(p=>`<div class="${tag[p]?.[1]||''}" style="--z:${zone(p)}"><b class="num">${p}</b><small>${tag[p]?.[0]||(p?'':'倒産')}</small></div>`).join('');
- const btn=(m,t,q,k)=>{const to=step(c.price,q.n),g=gap(c.price,to);return `<button id="m${m}" data-a="ask" data-v="${m}" class="${k}"><b>${t}</b><i class="num">${mv(g)} → ${to}</i>${m==='zero'?'':`<small>${m==='hold'?'全額を金庫へ':q.why}</small>`}</button>`};
- $('move').innerHTML=!c.price?'<div class="did"><span>株価が0になり、倒産しました。「会社を消去」で外せます。</span></div>'
+ const btn=(m,t,q,k)=>{const to=step(c.price,q.n),g=gap(c.price,to);return `<button id="m${m}" data-a="ask" data-v="${m}" class="${k}"><b>${t}</b><i class="num">${mv(g)} → ${to}</i>${m==='zero'?'':`<small>${ph(m==='hold'?'全額を|金庫へ':q.why.replace('収益が','収益が|'))}</small>`}</button>`};
+ $('move').innerHTML=!c.price?'<div class="did"><span>'+ph('株価が0になり、|倒産しました。/「会社を消去」で|外せます。')+'</span></div>'
   :rev?btn('pay','配当する',pay,'')+btn('hold','留保する',hold,'h'):btn('zero','収益なし',hold,'h one');
 }
 
@@ -333,21 +337,21 @@ function render(){
   fit();
  $('merge').hidden=S.cos.filter(x=>x.type==='min').length<2;
  $('addco').hidden=!!room?.waiting;$('bpl').hidden=$('breset').hidden=!!room?.waiting;$('calc').hidden=!c;$('empty').hidden=!!c;$('co').hidden=$('acts').hidden=!c;
- if(!c)$('empty').innerHTML=room?.waiting?`<h2>部屋につないでいます</h2><p>${room.waiting>1?'まだ内容が届きません。部屋を作った人にも、この計算機を開いてもらってください。':'少しお待ちください。'}</p><button id="next" data-a="leave">共有をやめて1人で使う</button>`:`<h2>まだ会社はありません</h2><p>参加者：${S.players.map(esc).join('、')}</p><button id="who" data-a="players">参加者の名前を入れる</button><p>会社が設立されるたびに、1社ずつ追加してください。</p><button id="next" data-a="addco">設立された会社を追加</button>`;
+ if(!c)$('empty').innerHTML=room?.waiting?`<h2>部屋につないでいます</h2><p>${ph(room.waiting>1?'まだ内容が|届きません。/部屋を作った人にも、|この計算機を|開いてもらってください。':'少しお待ちください。')}</p><button id="next" data-a="leave">共有をやめて1人で使う</button>`:`<h2>まだ会社はありません</h2><p>${ph('参加者：|'+names(S.players))}</p><button id="who" data-a="players">参加者の名前を入れる</button><p>${ph('会社が設立されるたびに、|1社ずつ|追加してください。')}</p><button id="next" data-a="addco">設立された会社を追加</button>`;
  else{
   const u=units(c),tre=Math.max(0,u-held(c)),over=S.players.filter((p,i)=>c.h[i]>u*.6);
   $('cname').parentElement.style.cssText=skinCo(c,12)+(c.from?';padding-top:22px':'');$('cname').style.cssText=c.from?'font-size:min(18px,4.6vw);line-height:1.3':c.name.length>9?'font-size:19px':'';
   $('cname').innerHTML=`${c.from?c.from.map(k=>`<span class="nb">${info(k)[2]}・</span><wbr>`).join('')+`<span class="nb">${esc(c.name)}</span>`:esc(c.name)}<small class="each">1株あたり<b class="num" id="one"></b></small>`;
   const st=(k,v,n)=>`<div class="st"><button id="d${k}" data-a="sh" data-v="${k}" data-d="-1" aria-label="${n}の株を減らす" ${v?'':'disabled'}>−</button><output class="num">${v}</output><button id="u${k}" data-a="sh" data-v="${k}" data-d="1" aria-label="${n}の株を増やす" ${tre>0?'':'disabled'}>+</button></div>`;
   $('co').innerHTML=`<div id="shares" class="${S.open?'open':''}"><div class="sum"><div><strong>持ち株</strong><div class="own">${[...S.players.map((p,i)=>[p,c.h[i]]),['会社の金庫',tre],['銀行プール',c.pool]].filter(x=>x[1]).map(([n,v])=>`<span>${esc(n)}</span><b class="num">${v}</b>`).join('')}</div></div><button id="sum" data-a="toggle" aria-expanded="${S.open}">${S.open?'閉じる':'持ち株数の変更'}</button></div>${S.open?`
-  <p class="tip">社長株は1枚で2株と数えます。</p>
+  <p class="tip">${ph('社長株は|1枚で2株と|数えます。')}</p>
   ${S.players.map((p,i)=>`<div class="row"><div class="n">${esc(p)}</div>${st(i,c.h[i],esc(p))}</div>`).join('')}
   <div class="row"><div class="n">会社の金庫<small>残りを自動計算</small></div><div class="st"><output class="num" style="width:120px">${tre}</output></div></div>
   <div class="row"><div class="n">銀行プール<small>配当なし</small></div>${st('p',c.pool,'銀行プール')}</div>
   ${c.price?`<button id="issue" data-a="ask" data-v="issue" ${tre?'':'disabled'}>${tre?`<b>株を1株発行</b><span>株価 ${c.price} → ${step(c.price,-1)}　銀行プール ${c.pool} → ${c.pool+1}</span>`:'<b>発行できる株はありません</b><span>会社の金庫に株が残っていません</span>'}</button>`:''}`:''}</div>
-  ${held(c)>u?`<p class="warn">株の合計が${held(c)-u}株多くなっています。持ち株数を確認してください。</p>`:''}
-  ${over.length?`<p class="warn">${over.map(esc).join('、')}の持ち株が上限の60％を超えています。</p>`:''}
-  ${c.pool>u/2?'<p class="warn">銀行プールの株が上限の50％を超えています。</p>':''}`;
+  ${held(c)>u?`<p class="warn">${ph(`株の合計が|${held(c)-u}株|多くなっています。/持ち株数を|確認してください。`)}</p>`:''}
+  ${over.length?`<p class="warn">${ph(names(over)+'の|持ち株が|上限の60％を|超えています。')}</p>`:''}
+  ${c.pool>u/2?`<p class="warn">${ph('銀行プールの株が|上限の50％を|超えています。')}</p>`:''}`;
   figures();
  }
  if(f&&$(f)&&document.activeElement!==$(f))$(f).focus({preventScroll:true});
@@ -355,17 +359,17 @@ function render(){
 }
 
 function openReset(){
- $('form').innerHTML=`<h2>リセット</h2><p>参加者の名前、会社、持ち株、収益をすべて消して、最初の状態に戻します。よろしいですか？</p>${room?'<p class="warn">共有中の全員の画面から消えます。</p>':''}<div class="foot"><button type="button" id="cancel" data-a="close">やめる</button><button type="button" id="doreset" data-a="doreset">すべて消す</button></div>`;
+ $('form').innerHTML=`<h2>リセット</h2><p>${ph('参加者の名前、|会社、|持ち株、|収益を|すべて消して、|最初の状態に|戻します。/よろしいですか？')}</p>${room?`<p class="warn">${ph('共有中の|全員の画面から|消えます。')}</p>`:''}<div class="foot"><button type="button" id="cancel" data-a="close">やめる</button><button type="button" id="doreset" data-a="doreset">すべて消す</button></div>`;
  $('form').onsubmit=e=>e.preventDefault();
  $('dlg').showModal();
 }
 function openPlayers(isNew){
  // An unnamed "プレイヤーN" is shown as an empty field, unless that person already holds shares.
  const shown=i=>{const n=S.players[i]||'';return n==='プレイヤー'+(i+1)&&(isNew||!S.cos.some(c=>c.h[i]))?'':n};
- $('form').innerHTML=`<h2>${isNew?'新しいゲーム':'参加者'}</h2><p class="tip">参加する人の名前だけ入れてください（2〜5人）。空欄の人は表示されません。</p>
+ $('form').innerHTML=`<h2>${isNew?'新しいゲーム':'参加者'}</h2><p class="tip">${ph('参加する人の|名前だけ|入れてください|（2〜5人）。/空欄の人は|表示されません。')}</p>
  ${[0,1,2,3,4].map(i=>`<label>${i+1}人目<input id="pi${i}" maxlength="12" autocomplete="off" value="${esc(shown(i))}"></label>`).join('')}
- <p class="warn" id="few" hidden>2人以上の名前を入れてください。</p>
- <p class="warn">${isNew?'今の会社はすべて消えます。'+(room?'共有中の全員の画面から消えます。':'')+'「戻す」で戻せます。':'名前を消して空欄にすると、その人の持ち株は会社の金庫に戻ります。'}</p>
+ <p class="warn" id="few" hidden>${ph('2人以上の|名前を|入れてください。')}</p>
+ <p class="warn">${ph(isNew?'今の会社は|すべて消えます。/'+(room?'共有中の|全員の画面から|消えます。/':'')+'「戻す」で|戻せます。':'名前を消して|空欄にすると、|その人の持ち株は|会社の金庫に|戻ります。')}</p>
  <div class="foot"><button type="button" id="cancel" data-a="close">やめる</button>${isNew?'':'<button type="button" id="newg" data-a="new">新しいゲーム</button>'}<button class="go">${isNew?'始める':'決定'}</button></div>`;
  $('form').onsubmit=e=>{e.preventDefault();
   const on=[0,1,2,3,4].map(i=>[i,$('pi'+i).value.trim()]).filter(x=>x[1]);
@@ -377,7 +381,7 @@ function openPlayers(isNew){
 }
 function openCo(){
  const used=S.cos.map(x=>x.ab),grid=(t,l)=>'<div class="pick">'+l.map(([a,,y])=>`<button type="button" id="pk${a}" data-a="pick" data-t="${t}" data-v="${a}" style="${skin(a)}" ${used.includes(a)?'disabled':''}><b>${split(y)}${LONG.includes(a)?'＊':''}</b></button>`).join('')+'</div>';
- $('form').innerHTML=`<h2>会社を選ぶ</h2><strong>中小企業：1株で収益の20％</strong>${grid('min',[...MIN.filter(x=>!LONG.includes(x[0])),...MIN.filter(x=>LONG.includes(x[0]))])}<p class="tip">＊はロングゲームだけに登場</p><strong>大企業：1株で収益の10％</strong>${grid('maj',MAJ)}<button type="button" id="cancel" data-a="close">やめる</button>`;
+ $('form').innerHTML=`<h2>会社を選ぶ</h2><strong>中小企業：1株で収益の20％</strong>${grid('min',[...MIN.filter(x=>!LONG.includes(x[0])),...MIN.filter(x=>LONG.includes(x[0]))])}<p class="tip">${ph('＊は|ロングゲームだけに|登場')}</p><strong>大企業：1株で収益の10％</strong>${grid('maj',MAJ)}<button type="button" id="cancel" data-a="close">やめる</button>`;
  $('form').onsubmit=e=>{e.preventDefault()};
  $('dlg').showModal();fit();
 }
@@ -385,13 +389,13 @@ function openMerge(){
  const used=S.cos.map(x=>x.ab),ok=pair.length===2;
  $('form').innerHTML=`<h2>合併</h2><strong>合併する2社を、名前の順に選ぶ</strong><div class="pick">${S.cos.filter(x=>x.type==='min').map(x=>`<button type="button" id="mg${x.id}" data-a="mpick" data-v="${x.id}" style="${skin(x.ab)}" aria-pressed="${pair.includes(x.id)}"><b>${pair.includes(x.id)?pair.indexOf(x.id)+1+' ':''}${split(x.name)}</b></button>`).join('')}</div>
  <strong>新しい大企業を選ぶと完了</strong><div class="pick">${MAJ.map(([a,,y])=>`<button type="button" id="mj${a}" data-a="domerge" data-v="${a}" style="${skin(a)}" ${!ok||used.includes(a)?'disabled':''}><b>${split(y)}</b></button>`).join('')}</div>
- ${ok&&merged()?`<p class="warn" id="mprice">合併後の株価：<strong>${merged().to}</strong>（${merged().a.price}と${merged().z.price}の平均${merged().avg===merged().to?'':` ${merged().avg} を切り捨て`}）</p>`:''}<p class="tip">元の2社は消え、持ち株は同じ数だけ大企業に引き継がれます。</p><button type="button" id="cancel" data-a="close">やめる</button>`;
+ ${ok&&merged()?`<p class="warn" id="mprice"><strong>${ph(`合併後の株価：|${merged().to}`)}</strong><br>${ph(`（${merged().a.price}と${merged().z.price}の|平均${merged().avg===merged().to?'':` ${merged().avg}|を切り捨て`}）`)}</p>`:''}<p class="tip">${ph('元の2社は消え、|持ち株は|同じ数だけ|大企業に|引き継がれます。')}</p><button type="button" id="cancel" data-a="close">やめる</button>`;
  $('form').onsubmit=e=>e.preventDefault();
  if(!$('dlg').open)$('dlg').showModal();fit();
 }
 function openPrice(isNew){
  const c=S.cos.find(x=>x.id===priceOf);if(!c)return;
- $('form').innerHTML=`<h2>${esc(c.name)}の株価</h2><p class="tip">${isNew?'設立したときの株価を選んでください（落札額の半分。トラックの数字に切り捨て）。':'盤面のトークンがある数字を選んでください。'}</p>
+ $('form').innerHTML=`<h2>${ph(esc(c.name)+'|の株価')}</h2><p class="tip">${ph(isNew?'設立したときの|株価を|選んでください。/落札額の半分を、|トラックの数字に|切り捨てた額です。':'盤面のトークンが|ある数字を|選んでください。')}</p>
  <div class="grid5 num">${TRACK.slice(1).map(p=>`<button type="button" id="pr${p}" data-a="setp" data-v="${p}" style="--z:${zone(p)}" aria-pressed="${p===c.price}">${p}</button>`).join('')}</div><button type="button" id="cancel" data-a="close">${isNew?'あとで入れる':'やめる'}</button>`;
  $('form').onsubmit=e=>e.preventDefault();
  if(!$('dlg').open)$('dlg').showModal();
@@ -684,8 +688,8 @@ function qr(text){
 }
 function openShare(){
  const u=room&&linkOf(room.secret);
- $('form').innerHTML=room?`<h2>みんなで使う</h2><p class="tip">参加する人のスマホのカメラでQRコードを読み取ってもらってください。</p>${qr(u)||''}<input id="url" readonly value="${esc(u)}" aria-label="参加用のリンク"><div class="foot"><button type="button" id="copy">リンクをコピー</button>${navigator.share?'<button type="button" id="sendl">リンクを送る</button>':''}</div><p class="tip" style="margin-top:12px">リンクを知っている人は、誰でも見て入力できます。</p><div class="foot"><button type="button" id="quit" data-a="leave">共有をやめる</button><button type="button" class="go" id="cancel" data-a="close">閉じる</button></div>`
- :`<h2>みんなで使う</h2><p>全員のスマホに同じ会社、持ち株、収益が出て、誰でも入力できます。</p><p>どの会社を開くかは、1人ずつ別々に選べます。</p><div class="foot"><button type="button" id="cancel" data-a="close">やめる</button><button type="button" class="go" id="begin" data-a="startroom">共有を始める</button></div>`;
+ $('form').innerHTML=room?`<h2>みんなで使う</h2><p class="tip">${ph('参加する人のスマホの|カメラで、|QRコードを|読み取ってもらって|ください。')}</p>${qr(u)||''}<input id="url" readonly value="${esc(u)}" aria-label="参加用のリンク"><div class="foot"><button type="button" id="copy">リンクをコピー</button>${navigator.share?'<button type="button" id="sendl">リンクを送る</button>':''}</div><p class="tip" style="margin-top:12px">${ph('リンクを|知っている人は、|誰でも見て|入力できます。')}</p><div class="foot"><button type="button" id="quit" data-a="leave">共有をやめる</button><button type="button" class="go" id="cancel" data-a="close">閉じる</button></div>`
+ :`<h2>みんなで使う</h2><p>${ph('全員のスマホに|同じ会社、|持ち株、|収益が出て、|誰でも|入力できます。')}</p><p>${ph('どの会社を開くかは、|1人ずつ|別々に選べます。')}</p><div class="foot"><button type="button" id="cancel" data-a="close">やめる</button><button type="button" class="go" id="begin" data-a="startroom">共有を始める</button></div>`;
  $('form').onsubmit=e=>e.preventDefault();
  if(room){
   $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(u);$('copy').textContent='コピーしました'}catch(e){$('url').select();$('copy').textContent='上の欄を長押ししてコピー'}};
