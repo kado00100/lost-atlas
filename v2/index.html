@@ -104,7 +104,7 @@ main{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);padding-bottom:28
 .own span{font-size:15px;overflow-wrap:anywhere}
 .own b{font-size:24px;font-weight:400;color:var(--teal)}
 #shares.open .own{display:none}
-#sr{width:100%;background:var(--gold);border-color:#b98b30;line-height:1.4;padding:10px}
+#sr{background:var(--gold);color:var(--ink);border-radius:10px;line-height:1.4;padding:10px;text-align:center}
 #sr[hidden]{display:none}
 #sr b,#sr span{display:block}#sr span{font-size:14px}
 #sr .f{display:inline-flex;align-items:center;gap:6px;font-size:16px;font-weight:700;margin:5px 8px 0}
@@ -180,7 +180,7 @@ main{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);padding-bottom:28
 #next{width:100%;min-height:62px;background:var(--teal);border-color:var(--teal);color:#fff;font-size:19px;font-weight:700;margin-top:10px}
 </style>
 <section class="ticket" id="run" aria-label="収益と配当"></section>
-<div class="side"><button id="sr" data-a="sr" hidden></button><section class="ticket" id="co" aria-label="持ち株"></section>
+<div class="side"><div id="sr" role="status" hidden></div><section class="ticket" id="co" aria-label="持ち株"></section>
 <section class="ticket acts" id="acts" aria-label="会社の整理" hidden><button id="merge" data-a="merge">合併</button><button id="rm" data-a="remove">会社を消去</button></section></div>
 </main>
 
@@ -293,7 +293,7 @@ function figures(){
  else{put(at,'今','now');if(pay){if(rev)put(step(at,pay.n),'配当','up');put(step(at,-1),rev?'留保':'なし','dn')}}
  const s0=Math.min(TRACK.length-6,Math.max(0,TRACK.indexOf(at)-2));
  $('strip').innerHTML=TRACK.slice(s0,s0+6).map(p=>`<div class="${tag[p]?.[1]||''}" style="--z:${zone(p)}"><b class="num">${p}</b><small>${tag[p]?.[0]||(p?'':'倒産')}</small></div>`).join('');
- const btn=(m,t,q,k)=>{const to=step(c.price,q.n),g=gap(c.price,to);return `<button id="m${m}" data-a="commit" data-v="${m}" class="${k}"><b>${t}</b><i class="num">${mv(g)} → ${to}</i><small>${q.why==='留保'?'全額を金庫へ':q.why}</small></button>`};
+ const btn=(m,t,q,k)=>{const to=step(c.price,q.n),g=gap(c.price,to);return `<button id="m${m}" data-a="commit" data-v="${m}" class="${k}"><b>${t}</b><i class="num">${mv(g)} → ${to}</i>${m==='zero'?'':`<small>${m==='hold'?'全額を金庫へ':q.why}</small>`}</button>`};
  $('move').innerHTML=!c.price?'<div class="did"><span>株価が0になり、倒産しました。「会社を消去」で外せます。</span></div>'
   :d?`<div class="did"><span>${d.m==='hold'?'留保しました':d.m==='zero'?'収益なし':'配当しました'}<br>株価 ${d.from} → ${c.price}（${mv(d.n)}）</span><button class="again" id="again" data-a="again">同じ収益で次へ</button></div>`
   :rev?btn('pay','配当する',pay,'')+btn('hold','留保する',hold,'h'):btn('zero','収益なし',hold,'h one');
@@ -307,7 +307,7 @@ function render(){
  $('tabs').innerHTML=S.cos.map(x=>`<button id="tab${x.id}" data-a="tab" data-v="${x.id}" style="${skinCo(x,11)}" aria-pressed="${x.id===S.cur}"><b>${split(x.name)}</b><i class="num">${x.price??'−'}${x.done?`<small>${mv(x.done.n)}</small>`:''}</i></button>`).join('')
   +'<button id="addco" data-a="addco"><b>＋ 追加</b></button>'+(S.cos.length>1?'<button id="sortp" data-a="sortp"><b>株価順に並べる</b></button>':'');
   fit();
- const full=sold();$('sr').hidden=!full.length;$('sr').innerHTML=full.length?`<b>株式ラウンドの終わりに押す</b><span>全株をプレイヤーが保有：株価が1つ上がります</span>${full.map(x=>`<span class="f"><i style="${skin(x.ab)}">${esc(x.name.replace(/社$/,''))}</i>${x.price} → ${step(x.price,1)}</span>`).join('')}`:'';
+ const full=sold();$('sr').hidden=!full.length;$('sr').innerHTML=full.length?`<b>株式ラウンドの終わりに株価が1つ上がります</b><span>全株をプレイヤーが保有している会社</span>${full.map(x=>`<span class="f"><i style="${skin(x.ab)}">${esc(x.name.replace(/社$/,''))}</i>${x.price} → ${step(x.price,1)}</span>`).join('')}`:'';
  $('merge').hidden=S.cos.filter(x=>x.type==='min').length<2;
  $('addco').hidden=!!room?.waiting;$('bpl').hidden=$('breset').hidden=!!room?.waiting;$('calc').hidden=!c;$('empty').hidden=!!c;$('co').hidden=$('acts').hidden=!c;
  if(!c)$('empty').innerHTML=room?.waiting?`<h2>部屋につないでいます</h2><p>${room.waiting>1?'まだ内容が届きません。部屋を作った人にも、この計算機を開いてもらってください。':'少しお待ちください。'}</p><button id="next" data-a="leave">共有をやめて1人で使う</button>`:`<h2>まだ会社はありません</h2><p>参加者：${S.players.map(esc).join('、')}</p><button id="who" data-a="players">参加者の名前を入れる</button><p>会社が設立されるたびに、1社ずつ追加してください。</p><button id="next" data-a="addco">設立された会社を追加</button>`;
@@ -396,7 +396,6 @@ const act={
   c.done={m,from,n:gap(from,c.price)};tell([row(c,from)],(m==='pay'?'配当：':'')+q.why);if(q.n>0)S.note.up=1;fresh=true},
  again(){cur().done=null;fresh=true},
  issue(){const c=cur(),from=c.price;if(!from||units(c)-held(c)<1)return;c.pool++;setPrice(c,step(from,-1));c.done=null;tell([row(c,from)],'株の発行：金庫の1株を銀行プールへ')},
- sr(){const l=sold();if(!l.length)return;tell(l.map(c=>{const f=c.price;setPrice(c,step(f,1));c.done=null;return row(c,f)}),'株式ラウンド終了：全株をプレイヤーが保有')},
  sortp(){S.cos.sort((a,b)=>(b.price||0)-(a.price||0)||(a.t||0)-(b.t||0))},
  hush(){$('toast').hidden=true},
  pick(b){const v=b.dataset.v,t=b.dataset.t;const id=v;if(S.cos.some(x=>x.id===v))return $('dlg').close();
