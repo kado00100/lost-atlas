@@ -324,8 +324,7 @@ function render(){
   ${S.players.map((p,i)=>`<div class="row"><div class="n">${esc(p)}</div>${st(i,c.h[i],esc(p))}</div>`).join('')}
   <div class="row"><div class="n">会社の金庫<small>残りを自動計算</small></div><div class="st"><output class="num" style="width:120px">${tre}</output></div></div>
   <div class="row"><div class="n">銀行プール<small>配当なし</small></div>${st('p',c.pool,'銀行プール')}</div>
-  <div class="foot"><button id="ed" data-a="editco">会社名を変える</button></div>`:''}</div>
-  ${c.price?`<button id="issue" data-a="issue" ${tre?'':'disabled'}>${tre?`<b>株を1株発行</b><span>株価 ${c.price} → ${step(c.price,-1)}　銀行プール ${c.pool} → ${c.pool+1}</span>`:'<b>発行できる株はありません</b><span>会社の金庫に株が残っていません</span>'}</button>`:''}
+  ${c.price?`<button id="issue" data-a="issue" ${tre?'':'disabled'}>${tre?`<b>株を1株発行</b><span>株価 ${c.price} → ${step(c.price,-1)}　銀行プール ${c.pool} → ${c.pool+1}</span>`:'<b>発行できる株はありません</b><span>会社の金庫に株が残っていません</span>'}</button>`:''}`:''}</div>
   ${held(c)>u?`<p class="warn">株の合計が${held(c)-u}株多くなっています。持ち株数を確認してください。</p>`:''}
   ${over.length?`<p class="warn">${over.map(esc).join('、')}の持ち株が上限の60％を超えています。</p>`:''}
   ${c.pool>u/2?'<p class="warn">銀行プールの株が上限の50％を超えています。</p>':''}`;
@@ -356,11 +355,10 @@ function openPlayers(isNew){
   $('dlg').close();render()};
  if(!$('dlg').open)$('dlg').showModal();
 }
-function openCo(c){
+function openCo(){
  const used=S.cos.map(x=>x.ab),grid=(t,l)=>'<div class="pick">'+l.map(([a,,y])=>`<button type="button" id="pk${a}" data-a="pick" data-t="${t}" data-v="${a}" style="${skin(a)}" ${used.includes(a)?'disabled':''}><b>${split(y)}${LONG.includes(a)?'＊':''}</b></button>`).join('')+'</div>';
- $('form').innerHTML=c?`<h2>会社の編集</h2><label>表示する名前<input id="cn" maxlength="20" value="${esc(c.name)}"></label><div class="foot"><button type="button" id="cancel" data-a="close">やめる</button><button class="go">決定</button></div>`
-  :`<h2>会社を選ぶ</h2><strong>中小企業：1株で収益の20％</strong>${grid('min',[...MIN.filter(x=>!LONG.includes(x[0])),...MIN.filter(x=>LONG.includes(x[0]))])}<p class="tip">＊はロングゲームだけに登場</p><strong>大企業：1株で収益の10％</strong>${grid('maj',MAJ)}<button type="button" id="cancel" data-a="close">やめる</button>`;
- $('form').onsubmit=e=>{e.preventDefault();if(!c)return;c.name=$('cn').value.trim()||c.name;$('dlg').close();render()};
+ $('form').innerHTML=`<h2>会社を選ぶ</h2><strong>中小企業：1株で収益の20％</strong>${grid('min',[...MIN.filter(x=>!LONG.includes(x[0])),...MIN.filter(x=>LONG.includes(x[0]))])}<p class="tip">＊はロングゲームだけに登場</p><strong>大企業：1株で収益の10％</strong>${grid('maj',MAJ)}<button type="button" id="cancel" data-a="close">やめる</button>`;
+ $('form').onsubmit=e=>{e.preventDefault()};
  $('dlg').showModal();fit();
 }
 function openMerge(){
@@ -438,7 +436,6 @@ document.addEventListener('click',e=>{
  if(a==='merge'){pair=[];return openMerge()}
  if(a==='mpick'){const v=b.dataset.v;pair=pair.includes(v)?pair.filter(x=>x!==v):[...pair,v].slice(-2);return openMerge()}
  if(a==='addco')return openCo();
- if(a==='editco')return openCo(cur());
  if(act[a]){act[a](b);render();announce(true)}
 });
 
