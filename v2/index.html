@@ -108,10 +108,8 @@ main{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);padding-bottom:28
 .own span{font-size:15px;overflow-wrap:anywhere}
 .own b{font-size:24px;font-weight:400;color:var(--teal)}
 #shares.open .own{display:none}
-.right{flex:none;display:grid;gap:5px}
-#sr{background:var(--gold);color:var(--ink);border-radius:6px;text-align:center;font-size:13px;font-weight:700;line-height:1.25;padding:4px 6px}
-#sr[hidden]{display:none}
-#sr b{display:block;font-size:19px;font-weight:400}
+.chief{display:inline-block;font:700 12px/1.5 "Hiragino Sans","Noto Sans JP",sans-serif;background:var(--gold);color:var(--ink);border-radius:4px;padding:0 6px;margin-left:8px;white-space:nowrap;vertical-align:1px}
+.mk{display:block;min-height:44px;font-size:14px;padding:4px 10px;margin-top:4px}
 #issue,#sell{width:100%;margin-top:12px;line-height:1.35}#sell{margin-top:8px}
 #issue b,#issue>span,#sell b,#sell>span{display:block}
 #issue>span,#sell>span{font-size:14px}
@@ -139,6 +137,8 @@ main{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);padding-bottom:28
 #pay .big{font-weight:700}
 .rev .each{display:flex;align-items:baseline;gap:8px;font-size:15px;margin-top:2px}
 .each b{font:inherit}
+#sr{margin-left:auto;background:#fffaf0;color:var(--ink);border-radius:4px;padding:1px 8px;font-size:13px;white-space:nowrap}
+#sr[hidden]{display:none}
 #pay span{overflow-wrap:anywhere;font-size:14px}
 #pay b{font-size:25px;font-weight:400}
 #pay{align-self:stretch}
@@ -257,12 +257,21 @@ const fit=()=>document.querySelectorAll('#tabs b,.pick b,#toast .c b').forEach(b
 addEventListener('resize',fit);
 const total=r=>+r||0;
 const cur=()=>S.cos.find(c=>c.id===S.cur);
+// President: whoever holds most (two shares at least). On a tie the present one stays; otherwise it passes to the next tied player in seating order.
+const presOf=c=>{
+ const n=c.h.length,max=Math.max(0,...c.h),p=c.pr??-1;
+ if(max<2)return -1;
+ if(c.h[p]===max)return p;
+ for(let k=1;k<=n;k++)if(c.h[(p+k)%n]===max)return (p+k)%n;
+};
+// Every change of holdings goes through here, so that the president is settled from who held it just before.
+const deal=(c,fn)=>{c.pr=presOf(c);fn();c.pr=presOf(c)};
 const calc=(c,rev)=>{const per=Math.floor(rev/units(c));return {per,gets:c.h.map(x=>x*per),tre:Math.max(0,units(c)-held(c))*per}};
 const save=()=>{try{localStorage.setItem(room?RKEY:KEY,JSON.stringify(S))}catch(e){}note();if(room)room.local()};
 const keys='<div class="keys num">'+[['1'],['2'],['3'],['4'],['5'],['6'],['7'],['8'],['9'],['0','0','zero'],['clear','クリア','w']]
  .map(([k,t,c])=>`<button id="k${k}" data-k="${k}" class="${c||''}">${t||k}</button>`).join('')+'</div>';
 // Drawn once, so a key tap only changes the figures around the keypad.
-$('run').innerHTML=`<div id="empty"></div><div id="calc"><div class="rev"><h2 id="cname"></h2><div class="right"><div id="sr" role="status" hidden></div></div></div><div class="duo">${keys}<div id="pay"></div></div><div id="msg"></div><button id="strip" data-a="price" aria-label="株価を選び直す"></button><div class="move" id="move"></div></div>`;
+$('run').innerHTML=`<div id="empty"></div><div id="calc"><div class="rev"><h2 id="cname"></h2></div><div class="duo">${keys}<div id="pay"></div></div><div id="msg"></div><button id="strip" data-a="price" aria-label="株価を選び直す"></button><div class="move" id="move"></div></div>`;
 
 // ---- Share price. The spaces are those printed on the stock track.
 const TRACK=[0,10,20,30,40,50,60,70,80,90,100,110,120,135,150,165,180,200,220,245,270,300,330,360,400,450,500];
@@ -329,7 +338,7 @@ function figures(){
   // While "留保する" is being asked, the panel shows where the money would go: all of it to the treasury.
   r=hold_?{per:0,gets:S.players.map(()=>0),tre:rev}:calc(c,rev);
  $('pay').className=hold_?'hold':'';
- $('sr').hidden=!full(c);$('sr').innerHTML=full(c)?`株式ラウンド後<b class="num">▲1 → ${step(c.price,1)}</b>`:'';
+ $('sr').hidden=!full(c);$('sr').innerHTML=full(c)?'株式ラウンド後 ▲1':'';
  $('pay').innerHTML=`<div class="big"><span>収益</span><b id="revout" class="num${fresh&&rev?' old':''}">${rev}</b></div>`+[...S.players.map((p,i)=>[p,r.gets[i]]),['会社の金庫',r.tre]].map(([n,v])=>`<div class="${v?'':'z'}"><span>${n==='会社の金庫'?ph('会社の|金庫'):esc(n)}</span><b class="num">${v}</b></div>`).join('');
  $('one').textContent=r.per;
  $('msg').innerHTML=rev%units(c)?`<p class="warn">${ph('1株分が|割り切れないため、|端数を|切り捨てています。')}</p>`:'';
@@ -357,13 +366,13 @@ function render(){
  $('addco').hidden=!!room?.waiting;$('bpl').hidden=$('breset').hidden=!!room?.waiting;$('calc').hidden=!c;$('empty').hidden=!!c;$('co').hidden=$('acts').hidden=!c;
  if(!c)$('empty').innerHTML=room?.waiting?`<h2>部屋につないでいます</h2><p>${ph(room.waiting>1?'まだ内容が|届きません。/部屋を作った人にも、|この計算機を|開いてもらってください。':'少しお待ちください。')}</p><button id="next" data-a="leave">共有をやめて1人で使う</button>`:`<h2>まだ会社はありません</h2><p>${ph('参加者：|'+names(S.players))}</p><button id="who" data-a="players">参加者の名前を入れる</button><p>${ph('会社が設立されるたびに、|1社ずつ|追加してください。')}</p><button id="next" data-a="addco">設立された会社を追加</button>`;
  else{
-  const most=Math.max(0,...S.players.map((_,i)=>canSell(c,i))),u=units(c),tre=Math.max(0,u-held(c)),over=S.players.filter((p,i)=>c.h[i]>u*.6);
+  const pr=presOf(c),top=c.h[pr],chief=i=>i===pr?'<em class="chief">社長</em>':'',most=Math.max(0,...S.players.map((_,i)=>canSell(c,i))),u=units(c),tre=Math.max(0,u-held(c)),over=S.players.filter((p,i)=>c.h[i]>u*.6);
   $('cname').parentElement.style.cssText=skinCo(c,12)+(c.from?';padding-top:22px':'');$('cname').style.cssText=c.from?'font-size:min(18px,4.6vw);line-height:1.3':c.name.length>9?'font-size:19px':'';
-  $('cname').innerHTML=`${c.from?c.from.map(k=>`<span class="nb">${info(k)[2]}・</span><wbr>`).join('')+`<span class="nb">${esc(c.name)}</span>`:esc(c.name)}<small class="each">1株あたり<b id="one"></b></small>`;
+  $('cname').innerHTML=`${c.from?c.from.map(k=>`<span class="nb">${info(k)[2]}・</span><wbr>`).join('')+`<span class="nb">${esc(c.name)}</span>`:esc(c.name)}<small class="each">1株あたり<b id="one"></b><span id="sr" hidden></span></small>`;
   const st=(k,v,n)=>`<div class="st"><button id="d${k}" data-a="sh" data-v="${k}" data-d="-1" aria-label="${n}の株を減らす" ${v?'':'disabled'}>−</button><output class="num">${v}</output><button id="u${k}" data-a="sh" data-v="${k}" data-d="1" aria-label="${n}の株を増やす" ${tre>0||k!=='p'&&c.pool>0?'':'disabled'}>+</button></div>`;
-  $('co').innerHTML=`<div id="shares" class="${S.open?'open':''}"><div class="sum"><div><strong>持ち株</strong><div class="own">${[...S.players.map((p,i)=>[p,c.h[i]]),['会社の金庫',tre],['銀行プール',c.pool]].filter(x=>x[1]).map(([n,v])=>`<span>${esc(n)}</span><b class="num">${v}</b>`).join('')}</div></div><button id="sum" data-a="toggle" aria-expanded="${S.open}">${S.open?'閉じる':'持ち株数の変更'}</button></div>${S.open?`
+  $('co').innerHTML=`<div id="shares" class="${S.open?'open':''}"><div class="sum"><div><strong>持ち株</strong><div class="own">${[...S.players.map((p,i)=>[p,c.h[i],i]),['会社の金庫',tre],['銀行プール',c.pool]].filter(x=>x[1]).map(([n,v,i])=>`<span>${esc(n)}${chief(i)}</span><b class="num">${v}</b>`).join('')}</div></div><button id="sum" data-a="toggle" aria-expanded="${S.open}">${S.open?'閉じる':'持ち株数の変更'}</button></div>${S.open?`
   <p class="tip">${ph('社長株は|1枚で2株と|数えます。')}</p>
-  ${S.players.map((p,i)=>`<div class="row"><div class="n">${esc(p)}</div>${st(i,c.h[i],esc(p))}</div>`).join('')}
+  ${S.players.map((p,i)=>`<div class="row"><div class="n">${esc(p)}${chief(i)}${pr>=0&&i!==pr&&c.h[i]===top?`<button id="pc${i}" class="mk" data-a="pres" data-v="${i}">社長にする</button>`:''}</div>${st(i,c.h[i],esc(p))}</div>`).join('')}
   <div class="row"><div class="n">会社の金庫<small>残りを自動計算</small></div><div class="st"><output class="num" style="width:120px">${tre}</output></div></div>
   <div class="row"><div class="n">銀行プール<small>配当なし</small></div>${st('p',c.pool,'銀行プール')}</div>
   ${c.price?`<button id="issue" data-a="ask" data-v="issue" ${tre?'':'disabled'}>${tre?`<b>株を1株発行</b><span>株価 ${c.price} → ${step(c.price,-1)}　銀行プール ${c.pool} → ${c.pool+1}</span>`:'<b>発行できる株はありません</b><span>会社の金庫に株が残っていません</span>'}</button>
@@ -394,7 +403,7 @@ function openPlayers(isNew){
   const on=[0,1,2,3,4].map(i=>[i,$('pi'+i).value.trim()]).filter(x=>x[1]);
   if(on.length<2){$('few').hidden=false;return}
   if(isNew)S=blank();
-  S.players=on.map(x=>x[1]);S.cos.forEach(c=>c.h=on.map(([i])=>c.h[i]||0));
+  S.players=on.map(x=>x[1]);S.cos.forEach(c=>{const p=presOf(c);c.h=on.map(([i])=>c.h[i]||0);c.pr=on.findIndex(x=>x[0]===p);c.pr=presOf(c)});
   $('dlg').close();render()};
  if(!$('dlg').open)$('dlg').showModal();
 }
@@ -436,13 +445,14 @@ const act={
  sh(b){const c=cur(),k=b.dataset.v,d=+b.dataset.d;S.open=true;
   if(k==='p')c.pool+=d;
   else{if(d>0&&units(c)<=held(c)){if(!c.pool)return;c.pool--} // treasury empty: the share comes from the bank pool
-   c.h[k]+=d}},
+   deal(c,()=>c.h[k]+=d)}},
+ pres(b){cur().pr=+b.dataset.v},
  toggle(){S.open=!S.open},
  setp(b){const c=S.cos.find(x=>x.id===priceOf);if(c){setPrice(c,+b.dataset.v)}$('dlg').close()},
  yes(){const o=pend&&outcome(pend),m=pend?.m,{i,n}=pend||{};pend=null;$('toast').hidden=true;if(!o||o.wait)return;
   const c=o.c,from=c.price;setPrice(c,o.to);
   if(m==='issue')c.pool++;
-  if(m==='sell'){c.h[i]-=n;c.pool+=n}
+  if(m==='sell')deal(c,()=>{c.h[i]-=n;c.pool+=n})
   tell([row(c,from)],o.why);if(o.up)S.note.up=1;seen=S.note.i;fresh=true},
  sortp(){S.cos.sort((a,b)=>(b.price||0)-(a.price||0)||(a.t||0)-(b.t||0))},
  hush(){$('toast').hidden=true},
@@ -454,6 +464,8 @@ const act={
  delco(){S.cos=S.cos.filter(c=>!pair.includes(c.id));if(pair.includes(S.cur))go(S.cos[0]?.id);$('dlg').close()},
  domerge(b){const [a,z]=pair.map(i=>S.cos.find(x=>x.id===i)),id=b.dataset.v,v=id;if(!a||!z||S.cos.some(x=>x.id===id))return $('dlg').close();
   const n={id,type:'maj',ab:v,name:info(v)[2]+'社',from:[a.ab,z.ab],h:S.players.map((_,i)=>(a.h[i]||0)+(z.h[i]||0)),pool:a.pool+z.pool,price:null,t:0},g=merged();
+  // Most shares of the two together; on a tie, the president of whichever company runs earlier.
+  {const top=Math.max(...n.h);n.pr=[a,z].sort((x,y)=>(y.price||0)-(x.price||0)||(x.t||0)-(y.t||0)).map(presOf).find(p=>n.h[p]===top)??-1;n.pr=presOf(n)}
   S.cos[S.cos.indexOf(a)]=n;S.cos=S.cos.filter(x=>x!==z);
   if(g){setPrice(n,g.to);tell([row(n,null)],`合併：${g.a.price}と${g.z.price}の平均${g.avg===g.to?'':` ${g.avg} を切り捨て`}`)}
   go(id);S.open=true;$('dlg').close()},
@@ -578,11 +590,11 @@ function mqtt(url,topic,onmsg,onstate){
  return {pub,close(){dead=true;clearTimeout(retry);clearInterval(ping);ws?.close()},again(){const old=ws;ws=null;clearInterval(ping);set(false);wait=1500;try{old?.close()}catch(e){}open()}};
 }
 
-const parts=x=>{const o={p:x.players,o:x.cos.map(c=>c.id)};for(const c of x.cos){o['c/'+c.id]={type:c.type,name:c.name,...(c.from?{from:c.from}:{})};c.h.forEach((n,i)=>o[`h/${c.id}/${i}`]=n);o[`h/${c.id}/p`]=c.pool;o['r/'+c.id]=c.rev||'';if(c.price!=null)o['v/'+c.id]=[c.price,c.t||0]}if(x.note)o.n=x.note;return o};
+const parts=x=>{const o={p:x.players,o:x.cos.map(c=>c.id)};for(const c of x.cos){o['c/'+c.id]={type:c.type,name:c.name,...(c.from?{from:c.from}:{})};c.h.forEach((n,i)=>o[`h/${c.id}/${i}`]=n);o[`h/${c.id}/p`]=c.pool;o['r/'+c.id]=c.rev||'';if(c.pr>=0)o['g/'+c.id]=c.pr;if(c.price!=null)o['v/'+c.id]=[c.price,c.t||0]}if(x.note)o.n=x.note;return o};
 const load=o=>{
  const p=o.p||S.players,ord=o.o||[],at=i=>{const n=ord.indexOf(i);return n<0?99:n};
  S.players=[...p];
- S.cos=Object.keys(o).filter(k=>k.startsWith('c/')).map(k=>{const id=k.slice(2),v=o[k];return {id,ab:id,type:v.type,name:v.name,...(Array.isArray(v.from)&&v.from.length===2&&v.from.every(info)?{from:v.from}:{}),pool:o[`h/${id}/p`]||0,h:p.map((_,i)=>o[`h/${id}/${i}`]||0),rev:o['r/'+id]||'',price:o['v/'+id]?.[0]??null,t:o['v/'+id]?.[1]||0}}).sort((a,b)=>at(a.id)-at(b.id));
+ S.cos=Object.keys(o).filter(k=>k.startsWith('c/')).map(k=>{const id=k.slice(2),v=o[k];return {id,ab:id,type:v.type,name:v.name,...(Array.isArray(v.from)&&v.from.length===2&&v.from.every(info)?{from:v.from}:{}),pool:o[`h/${id}/p`]||0,h:p.map((_,i)=>o[`h/${id}/${i}`]||0),rev:o['r/'+id]||'',pr:o['g/'+id]??-1,price:o['v/'+id]?.[0]??null,t:o['v/'+id]?.[1]||0}}).sort((a,b)=>at(a.id)-at(b.id));
  if(!cur()){S.cur=S.cos[0]?.id??null;S.open=false}
  S.rev=cur()?.rev||'';S.note=o.n||null;
 };
@@ -604,7 +616,7 @@ const goBack=()=>{
   for(const k of ks)if(d[k][0]===null)delete o[k];else o[k]=d[k][0];
   // Bring the company concerned to the front, so the change can be seen.
   const hit=ks.filter(k=>k[1]==='/').sort().map(k=>k.split('/')).find(x=>o['c/'+x[1]]);
-  load(o);if(hit){S.cur=hit[1];S.open=ks.every(k=>k[0]==='h');S.rev=cur().rev||''}
+  load(o);if(hit){S.cur=hit[1];S.open=ks.every(k=>k[0]==='h'||k[0]==='g');S.rev=cur().rev||''}
   fresh=ks.every(k=>k[0]==='r')?f:true;wasFresh=true;rebase();break;
  }
 };
@@ -613,6 +625,7 @@ const ok=(k,v)=>k==='p'?Array.isArray(v)&&v.length>1&&v.length<6&&v.every(x=>typ
  :k==='o'?Array.isArray(v)
  :/^c\/[A-Z]{2,3}$/.test(k)&&info(k.slice(2))?v===null||(v&&(v.type==='min'||v.type==='maj')&&typeof v.name==='string'&&v.name.length<30)
  :/^h\/[A-Z]{2,3}\/[0-4p]$/.test(k)?v===null||Number.isInteger(v)&&v>=0&&v<=10
+ :/^g\/[A-Z]{2,3}$/.test(k)?v===null||Number.isInteger(v)&&v>=0&&v<=4
  :/^r\/[A-Z]{2,3}$/.test(k)?v===null||/^\d{0,4}$/.test(v)
  :/^v\/[A-Z]{2,3}$/.test(k)?v===null||Array.isArray(v)&&TRACK.includes(v[0])&&Number.isInteger(v[1])
  :k==='n'&&(v===null||Number.isInteger(v.i)&&typeof v.why==='string'&&v.why.length<80&&Array.isArray(v.rows)&&v.rows.length>0&&v.rows.length<19&&v.rows.every(x=>x&&info(x.co)&&typeof x.name==='string'&&x.name.length<30&&TRACK.includes(x.to)&&(x.from===null||TRACK.includes(x.from))));
