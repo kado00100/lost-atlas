@@ -280,7 +280,7 @@ let seen=0,hushT,priceOf=null;
 let pend=null;
 function sheet(rows,why,up,buttons){
  const one=rows.length===1,x=rows[0],g=x.from==null?0:gap(x.from,x.to);
- const token=!one||x.from==null?'':x.to===0?'株価が0になり、|倒産です。':g>0?`トークンを右へ${g}つ|動かします。`:g<0?`トークンを左へ${-g}つ|動かします。`:x.to===500&&up?'一番上なので、|株価は動きません。':'株価はそのまま。/トークンを|同じスペースの|一番下へ。';
+ const token=!one||x.from==null?'':x.to===0?'株価が0になり、|倒産です。':g>0?`トークンを右へ${g}つ|動かします。`:g<0?`トークンを左へ${-g}つ|動かします。`:x.to===500&&up?'一番上なので、|株価は動きません。':'トークンを|同じスペースの|一番下へ。';
  const t=$('toast');clearTimeout(hushT);t.className=one?'':'many';
  t.innerHTML=rows.map(x=>{const g=x.from==null?null:gap(x.from,x.to);return `<span class="r"><span class="c" style="${skin(x.co)}"><b>${split(x.name)}</b></span><span class="p num">${x.from==null?'':`${+x.from} → `}${+x.to}</span>${g===null?'':`<span class="m ${g>0?'u':g<0?'d':''}">${mv(g)}</span>`}</span>`}).join('')+`<p><strong>${ph(esc(why).replace('：','：|'))}</strong>${token?'<br>'+ph(token):''}</p><div class="foot">${buttons}</div>`;
  t.hidden=false;fit();
