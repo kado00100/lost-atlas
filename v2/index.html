@@ -123,7 +123,7 @@ main{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);padding-bottom:28
 .rev h2{font-size:24px;overflow-wrap:anywhere}
 .rev small{display:block;font-family:"Hiragino Sans","Noto Sans JP",sans-serif;font-size:14px;font-weight:700;line-height:1.3}
 .nb{display:inline-block}
-@media(max-width:350px){#strip small{font-size:10px;letter-spacing:-.06em;white-space:nowrap}#pay span{font-size:12px;letter-spacing:-.04em}h2 .nb{font-size:.84em}.keys button{white-space:nowrap}.keys .w{font-size:12px;padding:0;letter-spacing:-.04em}}
+@media(max-width:350px){#strip small{font-size:10px;letter-spacing:-.06em;white-space:nowrap}#pay span{font-size:12px;letter-spacing:-.04em}h2 .nb{font-size:.84em}.keys button{white-space:nowrap}.keys button.w{font-size:12px;padding:0;letter-spacing:-.04em}}
 #cname{flex:1}
 #revout.old{opacity:.6}
 #pay .big{background:#fffaf0;color:var(--ink);margin:-4px -10px 2px;padding:3px 10px;border-radius:6px 6px 0 0;border:1px solid var(--teal)}
@@ -154,11 +154,11 @@ main{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);padding-bottom:28
 #strip .up{background:var(--teal);color:#fff}
 #strip .dn{background:#8a1b33;color:#fff}
 .move{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.move button{min-height:70px;color:#fff;background:var(--teal);border-color:var(--teal);padding:6px 4px;line-height:1.25}
+.move button{min-height:58px;color:#fff;background:var(--teal);border-color:var(--teal);padding:6px 4px;line-height:1.25}
 .move .h{background:#8a1b33;border-color:#8a1b33}
 .move .one{grid-column:1/-1}
-.move b{display:block;font-size:17px}
-.move i{display:block;font-style:normal;font-size:21px}
+.move b{display:block;font-size:17px;white-space:nowrap}
+.move i{font-style:normal;margin-left:5px}
 .move small{display:block;font-size:13px}
 .did{grid-column:1/-1;display:flex;align-items:center;gap:10px;background:#e9dcbf;border-radius:6px;padding:8px 10px;line-height:1.35}
 .did span{flex:1;font-weight:700}
@@ -332,7 +332,7 @@ function figures(){
  put(at,'今','now');if(pay){if(rev)put(step(at,pay.n),'配当','up');put(step(at,-1),rev?'留保':'なし','dn')}
  const s0=Math.min(TRACK.length-6,Math.max(0,TRACK.indexOf(at)-2));
  $('strip').innerHTML=TRACK.slice(s0,s0+6).map(p=>`<div class="${tag[p]?.[1]||''}" style="--z:${zone(p)}"><b class="num">${p}</b><small>${tag[p]?.[0]||(p?'':'倒産')}</small></div>`).join('');
- const btn=(m,t,q,k)=>{const to=step(c.price,q.n),g=gap(c.price,to);return `<button id="m${m}" data-a="ask" data-v="${m}" class="${k}"><b>${t}</b><i class="num">${mv(g)} → ${to}</i>${m==='zero'?'':`<small>${ph(m==='hold'?'全額を|金庫へ':q.why.replace('収益が','収益が|'))}</small>`}</button>`};
+ const btn=(m,t,q,k)=>{const to=step(c.price,q.n),g=gap(c.price,to);return `<button id="m${m}" data-a="ask" data-v="${m}" class="${k}"><b>${t} <i>${mv(g)}</i></b>${m==='zero'?'':`<small>${ph(m==='hold'?'全額を|金庫へ':q.why.replace('収益が','収益が|'))}</small>`}</button>`};
  $('move').innerHTML=!c.price?'<div class="did"><span>'+ph('株価が0になり、|倒産しました。/「会社を消去」で|外せます。')+'</span></div>'
   :rev?btn('pay','配当する',pay,'')+btn('hold','留保する',hold,'h'):btn('zero','収益なし',hold,'h one');
 }
