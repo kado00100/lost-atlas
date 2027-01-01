@@ -104,6 +104,9 @@ main{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);padding-bottom:28
 .own span{font-size:15px;overflow-wrap:anywhere}
 .own b{font-size:24px;font-weight:400;color:var(--teal)}
 #shares.open .own{display:none}
+#issue{width:100%;margin-top:12px;line-height:1.35}
+#issue b,#issue span{display:block}
+#issue span{font-size:14px}
 .tip{margin:0 0 8px;font-size:15px}
 </style>
 <main class="wrap">
@@ -173,7 +176,7 @@ main{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);padding-bottom:28
 </style>
 <section class="ticket" id="run" aria-label="収益と配当"></section>
 <div class="side"><section class="ticket" id="co" aria-label="持ち株"></section>
-<section class="ticket acts" id="acts" aria-label="会社の整理" hidden><button id="srend" data-a="srend">株式ラウンド終了</button><button id="sortp" data-a="sortp">株価順に並べる</button><button id="merge" data-a="merge">合併</button><button id="rm" data-a="remove">会社を消去</button></section></div>
+<section class="ticket acts" id="acts" aria-label="会社の整理" hidden><button id="merge" data-a="merge">合併</button><button id="rm" data-a="remove">会社を消去</button></section></div>
 </main>
 
 <style>
@@ -297,7 +300,7 @@ function render(){
  const f=document.activeElement?.id,c=cur();
  $('undo').disabled=!undo.length;
  $('tabs').innerHTML=S.cos.map(x=>`<button id="tab${x.id}" data-a="tab" data-v="${x.id}" style="${skinCo(x,11)}" aria-pressed="${x.id===S.cur}"><b>${split(x.name)}</b><i class="num">${x.price??'−'}${x.done?`<small>${mv(x.done.n)}</small>`:''}</i></button>`).join('')
-  +'<button id="addco" data-a="addco"><b>＋ 追加</b></button>';
+  +'<button id="addco" data-a="addco"><b>＋ 追加</b></button>'+(S.cos.length>1?'<button id="sortp" data-a="sortp"><b>株価順に並べる</b></button>':'');
   fit();
  $('merge').hidden=S.cos.filter(x=>x.type==='min').length<2;
  $('addco').hidden=!!room?.waiting;$('bpl').hidden=$('breset').hidden=!!room?.waiting;$('calc').hidden=!c;$('empty').hidden=!!c;$('co').hidden=$('acts').hidden=!c;
@@ -312,7 +315,8 @@ function render(){
   ${S.players.map((p,i)=>`<div class="row"><div class="n">${esc(p)}</div>${st(i,c.h[i],esc(p))}</div>`).join('')}
   <div class="row"><div class="n">会社の金庫<small>残りを自動計算</small></div><div class="st"><output class="num" style="width:120px">${tre}</output></div></div>
   <div class="row"><div class="n">銀行プール<small>配当なし</small></div>${st('p',c.pool,'銀行プール')}</div>
-  <div class="foot">${c.price?`<button id="sell" data-a="sell">株の売却・発行　${mv(gap(c.price,step(c.price,-1)))} → ${step(c.price,-1)}</button>`:''}<button id="ed" data-a="editco">会社名を変える</button></div>${c.price?'<p class="tip" style="margin-top:8px">売った枚数に関係なく、1回の売却か発行ごとに1度だけ押します。</p>':''}`:''}</div>
+  <div class="foot"><button id="ed" data-a="editco">会社名を変える</button></div>`:''}</div>
+  ${c.price?`<button id="issue" data-a="issue" ${tre?'':'disabled'}>${tre?`<b>株を1株発行</b><span>株価 ${c.price} → ${step(c.price,-1)}　銀行プール ${c.pool} → ${c.pool+1}</span>`:'<b>発行できる株はありません</b><span>会社の金庫に株が残っていません</span>'}</button>`:''}
   ${held(c)>u?`<p class="warn">株の合計が${held(c)-u}株多くなっています。持ち株数を確認してください。</p>`:''}
   ${over.length?`<p class="warn">${over.map(esc).join('、')}の持ち株が上限の60％を超えています。</p>`:''}
   ${c.pool>u/2?'<p class="warn">銀行プールの株が上限の50％を超えています。</p>':''}`;
@@ -365,14 +369,6 @@ function openPrice(isNew){
  $('form').onsubmit=e=>e.preventDefault();
  if(!$('dlg').open)$('dlg').showModal();
 }
-// At the end of a stock round, a company owned entirely by players rises one space.
-const sold=()=>S.cos.filter(c=>c.price&&!c.pool&&held(c)===units(c));
-function openSR(){
- const l=sold();
- $('form').innerHTML=`<h2>株式ラウンド終了</h2>${l.length?`<p class="tip">すべての株をプレイヤーが持っている会社は、株価が1スペース上がります。</p><div class="pick">${l.map(c=>`<button type="button" tabindex="-1" style="${skin(c.ab)}"><b>${split(c.name)}</b><span class="num" style="font-size:20px">${c.price} → ${step(c.price,1)}</span></button>`).join('')}</div>`:'<p>すべての株をプレイヤーが持っている会社はないので、株価は動きません。</p>'}
- <div class="foot"><button type="button" id="cancel" data-a="close">${l.length?'やめる':'閉じる'}</button>${l.length?'<button type="button" class="go" id="dosr" data-a="dosr">株価を上げる</button>':''}</div>`;
- $('form').onsubmit=e=>e.preventDefault();$('dlg').showModal();fit();
-}
 const merged=()=>{const [a,z]=pair.map(i=>S.cos.find(x=>x.id===i));return a?.price&&z?.price?{a,z,avg:(a.price+z.price)/2,to:floorTo((a.price+z.price)/2)}:null};
 function openRemove(){
  $('form').innerHTML=`<h2>会社を消去</h2><strong>消す会社を選ぶ（何社でも）</strong><div class="pick">${S.cos.map(x=>`<button type="button" id="dl${x.id}" data-a="dpick" data-v="${x.id}" style="${skinCo(x,11)}" aria-pressed="${pair.includes(x.id)}"><b>${pair.includes(x.id)?'✓ ':''}${split(x.name)}</b></button>`).join('')}</div>
@@ -391,8 +387,7 @@ const act={
  commit(b){const c=cur(),m=b.dataset.v,q=plan(c,total(S.rev),m),from=c.price;setPrice(c,step(from,q.n));
   c.done={m,from,n:gap(from,c.price)};tell([row(c,from)],(m==='pay'?'配当：':'')+q.why);if(q.n>0)S.note.up=1;fresh=true},
  again(){cur().done=null;fresh=true},
- sell(){const c=cur(),from=c.price;setPrice(c,step(from,-1));c.done=null;tell([row(c,from)],'株の売却・発行')},
- dosr(){const l=sold().sort((a,b)=>b.price-a.price||(a.t||0)-(b.t||0));tell(l.map(c=>{const f=c.price;setPrice(c,step(f,1));c.done=null;return row(c,f)}),'株式ラウンド終了：全株をプレイヤーが所有');S.note.up=1;$('dlg').close()},
+ issue(){const c=cur(),from=c.price;if(!from||units(c)-held(c)<1)return;c.pool++;setPrice(c,step(from,-1));c.done=null;tell([row(c,from)],'株の発行：金庫の1株を銀行プールへ')},
  sortp(){S.cos.sort((a,b)=>(b.price||0)-(a.price||0)||(a.t||0)-(b.t||0))},
  hush(){$('toast').hidden=true},
  pick(b){const v=b.dataset.v,t=b.dataset.t;const id=v;if(S.cos.some(x=>x.id===v))return $('dlg').close();
@@ -425,7 +420,6 @@ document.addEventListener('click',e=>{
  if(a==='share')return openShare();
  if(a==='reset')return openReset();
  if(a==='price'){priceOf=S.cur;return openPrice(false)}
- if(a==='srend')return openSR();
  if(a==='players')return openPlayers(false);
  if(a==='new')return openPlayers(true);
  if(a==='remove'){pair=[];return openRemove()}
