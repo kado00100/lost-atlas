@@ -70,7 +70,6 @@ header p{margin:0;font-size:14px;font-weight:700;color:var(--deep)}
 #tabs button{min-height:46px;background:var(--deep);color:var(--paper);border-color:#3f6c8c;padding:3px 2px;line-height:1.15}
 #tabs button[aria-pressed=true]{outline:3px solid var(--gold);outline-offset:2px}
 #tabs i{display:block;font-style:normal;font-size:20px;margin-top:2px}
-#tabs i small{font:700 12px/1 "Hiragino Sans","Noto Sans JP",sans-serif;margin-left:4px}
 #tabs b,.pick b,#toast .c b{display:block;font-size:15px;white-space:nowrap}
 #tabs button{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y}
 #tabs .drag{position:relative;z-index:2;box-shadow:0 8px 16px #04121ecc;outline:3px solid #fff;cursor:grabbing}
@@ -159,7 +158,6 @@ main{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);padding-bottom:28
 .move small{display:block;font-size:13px}
 .did{grid-column:1/-1;display:flex;align-items:center;gap:10px;background:#e9dcbf;border-radius:6px;padding:8px 10px;line-height:1.35}
 .did span{flex:1;font-weight:700}
-.move .again{min-height:44px;flex:none;background:#fffaf0;color:var(--ink);border-color:var(--line);font-size:14px;padding:6px 10px}
 .side{display:grid;gap:16px}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .acts[hidden],.acts::before,.acts::after{display:none}
@@ -173,6 +171,7 @@ main{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);padding-bottom:28
 #toast .m{font-weight:700;font-size:20px;white-space:nowrap}
 #toast .u{color:var(--teal)}#toast .d{color:#8a1b33}
 #toast .foot{margin-top:8px}
+#toast .red{background:#8a1b33;border-color:#8a1b33}
 #toast p{margin:4px 0 0;font-size:15px;line-height:1.4}
 .grid5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:8px 0 12px}
 .grid5 button{padding:0;font-size:20px;border-top:5px solid var(--z,#e4d8bd)}
@@ -272,34 +271,49 @@ const setPrice=(c,p)=>{c.price=p;c.t=arrive()};
 const tell=(rows,why)=>{S.note={i:Math.max((S.note?.i||0)+1,Date.now()),rows,why}};
 const row=(c,from)=>({co:c.ab,name:c.name,from,to:c.price});
 let seen=0,hushT,priceOf=null;
+// One sheet serves both a question (pend: nothing has changed yet) and a notice (already done).
+let pend=null;
+function sheet(rows,why,up,buttons){
+ const one=rows.length===1,x=rows[0],g=x.from==null?0:gap(x.from,x.to);
+ const token=!one||x.from==null?'':x.to===0?'株価が0になり、倒産です。':g>0?`トークンを右へ${g}つ動かします。`:g<0?`トークンを左へ${-g}つ動かします。`:x.to===500&&up?'一番上なので、株価は動きません。':'株価はそのまま。トークンを同じスペースの一番下へ。';
+ const t=$('toast');clearTimeout(hushT);t.className=one?'':'many';
+ t.innerHTML=rows.map(x=>{const g=x.from==null?null:gap(x.from,x.to);return `<span class="r"><span class="c" style="${skin(x.co)}"><b>${split(x.name)}</b></span><span class="p num">${x.from==null?'':`${+x.from} → `}${+x.to}</span>${g===null?'':`<span class="m ${g>0?'u':g<0?'d':''}">${mv(g)}</span>`}</span>`}).join('')+`<p><strong>${esc(why)}</strong>　${token}</p><div class="foot">${buttons}</div>`;
+ t.hidden=false;fit();
+}
 function announce(own){
  const n=S.note;if(!n||!(n.i>seen))return;seen=n.i;
- const one=n.rows.length===1,x=n.rows[0],g=x.from==null?0:gap(x.from,x.to);
- const token=!one||x.from==null?'':x.to===0?'株価が0になり、倒産です。':g>0?`トークンを右へ${g}つ動かします。`:g<0?`トークンを左へ${-g}つ動かします。`:x.to===500&&n.up?'一番上なので、株価は動きません。':'株価はそのまま。トークンを同じスペースの一番下へ。';
- const t=$('toast');t.className=one?'':'many';
- t.innerHTML=n.rows.map(x=>{const g=x.from==null?null:gap(x.from,x.to);return `<span class="r"><span class="c" style="${skin(x.co)}"><b>${split(x.name)}</b></span><span class="p num">${x.from==null?'':`${+x.from} → `}${+x.to}</span>${g===null?'':`<span class="m ${g>0?'u':g<0?'d':''}">${mv(g)}</span>`}</span>`}).join('')+`<p><strong>${esc(n.why)}</strong>　${token}</p><div class="foot">${own?'<button id="tundo" data-a="undo">戻す</button>':''}<button id="thush" data-a="hush" class="go">閉じる</button></div>`;
- t.hidden=false;fit();clearTimeout(hushT);hushT=setTimeout(()=>{t.hidden=true},9000);
+ sheet(n.rows,n.why,n.up,(own?'<button id="tundo" data-a="undo">戻す</button>':'')+'<button id="thush" data-a="hush" class="go">閉じる</button>');
+ if(!own)hushT=setTimeout(()=>{$('toast').hidden=true},9000); // only a notice about someone else's move goes away by itself
 }
+// What a choice would do to the price; null when it is no longer possible.
+const outcome=p=>{
+ const c=S.cos.find(x=>x.id===p.id);if(!c||!c.price||c.t!==p.t)return null; // its price has moved meanwhile
+ if(p.m==='issue')return units(c)-held(c)<1?null:{c,to:step(c.price,-1),why:'株の発行：金庫の1株を銀行プールへ',ok:'発行する'};
+ const q=plan(c,total(c.rev),p.m);if((p.m==='zero')!==!total(c.rev))return null;
+ return {c,to:step(c.price,q.n),why:(p.m==='pay'?'配当：':'')+q.why,up:q.n>0,ok:{pay:'配当する',hold:'留保する',zero:'決定'}[p.m]};
+};
+const question=()=>{
+ const o=pend&&outcome(pend);if(!o){pend=null;$('toast').hidden=true;return}
+ sheet([{co:o.c.ab,name:o.c.name,from:o.c.price,to:o.to}],o.why,o.up,`<button id="tno" data-a="no">戻す</button><button id="tyes" data-a="yes" class="${pend.m==='pay'?'go':'go red'}">${o.ok}</button>`);
+};
 
 function figures(){
  const c=cur();if(!c)return;
- const rev=total(S.rev),d=c.done,r=d?.m==='hold'?{per:0,gets:S.players.map(()=>0),tre:rev}:calc(c,rev);
+ const rev=total(S.rev),r=calc(c,rev);
  $('pnum').textContent=c.price??'入力';
  $('sr').hidden=!full(c);$('sr').innerHTML=full(c)?`株式ラウンド後<b class="num">▲1 → ${step(c.price,1)}</b>`:'';
- $('pay').innerHTML=`<div class="big"><span>収益</span><b id="revout" class="num${fresh&&rev&&!d?' old':''}">${rev}</b></div>`+[...S.players.map((p,i)=>[p,r.gets[i]]),['会社の金庫',r.tre]].map(([n,v])=>`<div class="${v?'':'z'}"><span>${esc(n)}</span><b class="num">${v}</b></div>`).join('');
+ $('pay').innerHTML=`<div class="big"><span>収益</span><b id="revout" class="num${fresh&&rev?' old':''}">${rev}</b></div>`+[...S.players.map((p,i)=>[p,r.gets[i]]),['会社の金庫',r.tre]].map(([n,v])=>`<div class="${v?'':'z'}"><span>${esc(n)}</span><b class="num">${v}</b></div>`).join('');
  $('one').textContent=r.per;
  $('msg').innerHTML=rev%units(c)?'<p class="warn">1株分が割り切れないため、端数を切り捨てています。</p>':'';
  if(c.price==null){$('strip').innerHTML='';$('move').innerHTML='<button class="one" id="needp" data-a="price"><b>株価を入れる</b><small>上がり下がりを計算できるようになります</small></button>';return}
  // The strip shows, on a piece of the track, where each choice would lead.
- const pay=d||!c.price?null:plan(c,rev,'pay'),hold=d||!c.price?null:plan(c,rev,'hold'),at=d?d.from:c.price;
+ const pay=c.price?plan(c,rev,'pay'):null,hold=c.price?plan(c,rev,'hold'):null,at=c.price;
  const tag={};const put=(p,t,k)=>{tag[p]=tag[p]?[tag[p][0]+'・'+t,tag[p][1]]:[t,k]};
- if(d){put(c.price,'今','now');if(d.from!==c.price)put(d.from,'前','')}
- else{put(at,'今','now');if(pay){if(rev)put(step(at,pay.n),'配当','up');put(step(at,-1),rev?'留保':'なし','dn')}}
+ put(at,'今','now');if(pay){if(rev)put(step(at,pay.n),'配当','up');put(step(at,-1),rev?'留保':'なし','dn')}
  const s0=Math.min(TRACK.length-6,Math.max(0,TRACK.indexOf(at)-2));
  $('strip').innerHTML=TRACK.slice(s0,s0+6).map(p=>`<div class="${tag[p]?.[1]||''}" style="--z:${zone(p)}"><b class="num">${p}</b><small>${tag[p]?.[0]||(p?'':'倒産')}</small></div>`).join('');
- const btn=(m,t,q,k)=>{const to=step(c.price,q.n),g=gap(c.price,to);return `<button id="m${m}" data-a="commit" data-v="${m}" class="${k}"><b>${t}</b><i class="num">${mv(g)} → ${to}</i>${m==='zero'?'':`<small>${m==='hold'?'全額を金庫へ':q.why}</small>`}</button>`};
+ const btn=(m,t,q,k)=>{const to=step(c.price,q.n),g=gap(c.price,to);return `<button id="m${m}" data-a="ask" data-v="${m}" class="${k}"><b>${t}</b><i class="num">${mv(g)} → ${to}</i>${m==='zero'?'':`<small>${m==='hold'?'全額を金庫へ':q.why}</small>`}</button>`};
  $('move').innerHTML=!c.price?'<div class="did"><span>株価が0になり、倒産しました。「会社を消去」で外せます。</span></div>'
-  :d?`<div class="did"><span>${d.m==='hold'?'留保しました':d.m==='zero'?'収益なし':'配当しました'}<br>株価 ${d.from} → ${c.price}（${mv(d.n)}）</span><button class="again" id="again" data-a="again">同じ収益で次へ</button></div>`
   :rev?btn('pay','配当する',pay,'')+btn('hold','留保する',hold,'h'):btn('zero','収益なし',hold,'h one');
 }
 
@@ -308,7 +322,7 @@ function render(){
  $('pill').hidden=!room;$('bshare').textContent=room?'共有の設定・QRコード':'みんなで使う（画面の共有）';
  const f=document.activeElement?.id,c=cur();
  $('undo').disabled=!undo.length;
- $('tabs').innerHTML=S.cos.map(x=>`<button id="tab${x.id}" data-a="tab" data-v="${x.id}" style="${skinCo(x,11)}" aria-pressed="${x.id===S.cur}"><b>${split(x.name)}</b><i class="num">${x.price??'−'}${x.done?`<small>${mv(x.done.n)}</small>`:''}</i></button>`).join('')
+ $('tabs').innerHTML=S.cos.map(x=>`<button id="tab${x.id}" data-a="tab" data-v="${x.id}" style="${skinCo(x,11)}" aria-pressed="${x.id===S.cur}"><b>${split(x.name)}</b><i class="num">${x.price??'−'}</i></button>`).join('')
   +'<button id="addco" data-a="addco"><b>＋ 追加</b></button>'+(S.cos.length>1?'<button id="sortp" data-a="sortp"><b>株価順に並べる</b></button>':'');
   fit();
  $('merge').hidden=S.cos.filter(x=>x.type==='min').length<2;
@@ -324,7 +338,7 @@ function render(){
   ${S.players.map((p,i)=>`<div class="row"><div class="n">${esc(p)}</div>${st(i,c.h[i],esc(p))}</div>`).join('')}
   <div class="row"><div class="n">会社の金庫<small>残りを自動計算</small></div><div class="st"><output class="num" style="width:120px">${tre}</output></div></div>
   <div class="row"><div class="n">銀行プール<small>配当なし</small></div>${st('p',c.pool,'銀行プール')}</div>
-  ${c.price?`<button id="issue" data-a="issue" ${tre?'':'disabled'}>${tre?`<b>株を1株発行</b><span>株価 ${c.price} → ${step(c.price,-1)}　銀行プール ${c.pool} → ${c.pool+1}</span>`:'<b>発行できる株はありません</b><span>会社の金庫に株が残っていません</span>'}</button>`:''}`:''}</div>
+  ${c.price?`<button id="issue" data-a="ask" data-v="issue" ${tre?'':'disabled'}>${tre?`<b>株を1株発行</b><span>株価 ${c.price} → ${step(c.price,-1)}　銀行プール ${c.pool} → ${c.pool+1}</span>`:'<b>発行できる株はありません</b><span>会社の金庫に株が残っていません</span>'}</button>`:''}`:''}</div>
   ${held(c)>u?`<p class="warn">株の合計が${held(c)-u}株多くなっています。持ち株数を確認してください。</p>`:''}
   ${over.length?`<p class="warn">${over.map(esc).join('、')}の持ち株が上限の60％を超えています。</p>`:''}
   ${c.pool>u/2?'<p class="warn">銀行プールの株が上限の50％を超えています。</p>':''}`;
@@ -392,21 +406,21 @@ const act={
  tab(b){go(b.dataset.v)},
  sh(b){const c=cur(),k=b.dataset.v,d=+b.dataset.d;S.open=true;if(k==='p')c.pool+=d;else c.h[k]+=d},
  toggle(){S.open=!S.open},
- setp(b){const c=S.cos.find(x=>x.id===priceOf);if(c){setPrice(c,+b.dataset.v);c.done=null}$('dlg').close()},
- commit(b){const c=cur(),m=b.dataset.v,q=plan(c,total(S.rev),m),from=c.price;setPrice(c,step(from,q.n));
-  c.done={m,from,n:gap(from,c.price)};tell([row(c,from)],(m==='pay'?'配当：':'')+q.why);if(q.n>0)S.note.up=1;fresh=true},
- again(){cur().done=null;fresh=true},
- issue(){const c=cur(),from=c.price;if(!from||units(c)-held(c)<1)return;c.pool++;setPrice(c,step(from,-1));c.done=null;tell([row(c,from)],'株の発行：金庫の1株を銀行プールへ')},
+ setp(b){const c=S.cos.find(x=>x.id===priceOf);if(c){setPrice(c,+b.dataset.v)}$('dlg').close()},
+ yes(){const o=pend&&outcome(pend),m=pend?.m;pend=null;$('toast').hidden=true;if(!o)return;
+  const c=o.c,from=c.price;setPrice(c,o.to);
+  if(m==='issue')c.pool++;
+  tell([row(c,from)],o.why);if(o.up)S.note.up=1;seen=S.note.i;fresh=true},
  sortp(){S.cos.sort((a,b)=>(b.price||0)-(a.price||0)||(a.t||0)-(b.t||0))},
  hush(){$('toast').hidden=true},
  pick(b){const v=b.dataset.v,t=b.dataset.t;const id=v;if(S.cos.some(x=>x.id===v))return $('dlg').close();
-  S.cos.push({id,type:t,ab:v,name:info(v)[2]+'社',h:S.players.map(()=>0),pool:0,price:null,t:0,done:null});
+  S.cos.push({id,type:t,ab:v,name:info(v)[2]+'社',h:S.players.map(()=>0),pool:0,price:null,t:0});
   go(id);S.open=true;$('dlg').close();priceOf=id;setTimeout(openPrice,0,true)},
  undo(){goBack();$('toast').hidden=true;seen=Math.max(seen,S.note?.i||0)},
  doreset(){S=blank();fresh=true;$('dlg').close();scrollTo(0,0)},
  delco(){S.cos=S.cos.filter(c=>!pair.includes(c.id));if(pair.includes(S.cur))go(S.cos[0]?.id);$('dlg').close()},
  domerge(b){const [a,z]=pair.map(i=>S.cos.find(x=>x.id===i)),id=b.dataset.v,v=id;if(!a||!z||S.cos.some(x=>x.id===id))return $('dlg').close();
-  const n={id,type:'maj',ab:v,name:info(v)[2]+'社',from:[a.ab,z.ab],h:S.players.map((_,i)=>(a.h[i]||0)+(z.h[i]||0)),pool:a.pool+z.pool,price:null,t:0,done:null},g=merged();
+  const n={id,type:'maj',ab:v,name:info(v)[2]+'社',from:[a.ab,z.ab],h:S.players.map((_,i)=>(a.h[i]||0)+(z.h[i]||0)),pool:a.pool+z.pool,price:null,t:0},g=merged();
   S.cos[S.cos.indexOf(a)]=n;S.cos=S.cos.filter(x=>x!==z);
   if(g){setPrice(n,g.to);tell([row(n,null)],`合併：${g.a.price}と${g.z.price}の平均${g.avg===g.to?'':` ${g.avg} を切り捨て`}`)}
   go(id);S.open=true;$('dlg').close()},
@@ -416,15 +430,19 @@ const act={
 };
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');
- if(!e.target.closest('#toast'))$('toast').hidden=true; // any next tap moves on
+ // A tap outside the sheet puts it away; an open question is then dropped with nothing changed.
+ const asked=pend;
+ if(!e.target.closest('#toast')){pend=null;$('toast').hidden=true}
  if(!b)return;
  const k=b.dataset.k,a=b.dataset.a;
+ if(a==='no'||asked&&a==='undo'){pend=null;$('toast').hidden=true;return}
+ if(a==='ask'){pend={id:S.cur,m:b.dataset.v,t:cur().t};return question()}
  if(k){
   wasFresh=fresh;
   if(k==='clear')S.rev='';
   else S.rev=((fresh?'':S.rev)+k).replace(/^0+(?=\d)/,'').slice(0,4);
   fresh=false;
-  cur().rev=S.rev;const was=cur().done;cur().done=null;if(was)render();else{figures();save()}return;
+  cur().rev=S.rev;figures();save();return;
  }
  if(a==='share')return openShare();
  if(a==='reset')return openReset();
@@ -526,11 +544,11 @@ function mqtt(url,topic,onmsg,onstate){
  return {pub,close(){dead=true;clearTimeout(retry);clearInterval(ping);ws?.close()},again(){const old=ws;ws=null;clearInterval(ping);set(false);wait=1500;try{old?.close()}catch(e){}open()}};
 }
 
-const parts=x=>{const o={p:x.players,o:x.cos.map(c=>c.id)};for(const c of x.cos){o['c/'+c.id]={type:c.type,name:c.name,...(c.from?{from:c.from}:{})};c.h.forEach((n,i)=>o[`h/${c.id}/${i}`]=n);o[`h/${c.id}/p`]=c.pool;o['r/'+c.id]=c.rev||'';if(c.price!=null)o['v/'+c.id]=[c.price,c.t||0];if(c.done)o['d/'+c.id]=c.done}if(x.note)o.n=x.note;return o};
+const parts=x=>{const o={p:x.players,o:x.cos.map(c=>c.id)};for(const c of x.cos){o['c/'+c.id]={type:c.type,name:c.name,...(c.from?{from:c.from}:{})};c.h.forEach((n,i)=>o[`h/${c.id}/${i}`]=n);o[`h/${c.id}/p`]=c.pool;o['r/'+c.id]=c.rev||'';if(c.price!=null)o['v/'+c.id]=[c.price,c.t||0]}if(x.note)o.n=x.note;return o};
 const load=o=>{
  const p=o.p||S.players,ord=o.o||[],at=i=>{const n=ord.indexOf(i);return n<0?99:n};
  S.players=[...p];
- S.cos=Object.keys(o).filter(k=>k.startsWith('c/')).map(k=>{const id=k.slice(2),v=o[k];return {id,ab:id,type:v.type,name:v.name,...(Array.isArray(v.from)&&v.from.length===2&&v.from.every(info)?{from:v.from}:{}),pool:o[`h/${id}/p`]||0,h:p.map((_,i)=>o[`h/${id}/${i}`]||0),rev:o['r/'+id]||'',price:o['v/'+id]?.[0]??null,t:o['v/'+id]?.[1]||0,done:o['d/'+id]||null}}).sort((a,b)=>at(a.id)-at(b.id));
+ S.cos=Object.keys(o).filter(k=>k.startsWith('c/')).map(k=>{const id=k.slice(2),v=o[k];return {id,ab:id,type:v.type,name:v.name,...(Array.isArray(v.from)&&v.from.length===2&&v.from.every(info)?{from:v.from}:{}),pool:o[`h/${id}/p`]||0,h:p.map((_,i)=>o[`h/${id}/${i}`]||0),rev:o['r/'+id]||'',price:o['v/'+id]?.[0]??null,t:o['v/'+id]?.[1]||0}}).sort((a,b)=>at(a.id)-at(b.id));
  if(!cur()){S.cur=S.cos[0]?.id??null;S.open=false}
  S.rev=cur()?.rev||'';S.note=o.n||null;
 };
@@ -563,7 +581,6 @@ const ok=(k,v)=>k==='p'?Array.isArray(v)&&v.length>1&&v.length<6&&v.every(x=>typ
  :/^h\/[A-Z]{2,3}\/[0-4p]$/.test(k)?v===null||Number.isInteger(v)&&v>=0&&v<=10
  :/^r\/[A-Z]{2,3}$/.test(k)?v===null||/^\d{0,4}$/.test(v)
  :/^v\/[A-Z]{2,3}$/.test(k)?v===null||Array.isArray(v)&&TRACK.includes(v[0])&&Number.isInteger(v[1])
- :/^d\/[A-Z]{2,3}$/.test(k)?v===null||['pay','hold','zero'].includes(v.m)&&TRACK.includes(v.from)&&Number.isInteger(v.n)
  :k==='n'&&(v===null||Number.isInteger(v.i)&&typeof v.why==='string'&&v.why.length<80&&Array.isArray(v.rows)&&v.rows.length>0&&v.rows.length<19&&v.rows.every(x=>x&&info(x.co)&&typeof x.name==='string'&&x.name.length<30&&TRACK.includes(x.to)&&(x.from===null||TRACK.includes(x.from))));
 
 function joinRoom(secret,fresh_){
@@ -587,7 +604,9 @@ function joinRoom(secret,fresh_){
   const was=cur(),wasRev=S.rev,o={};for(const [k,x] of Object.entries(E))if(x[2]!==null)o[k]=x[2];
   load(o);if(!was||cur()?.id!==was.id||S.rev!==wasRev)fresh=true;
   rebase(); mark();keep();render();
-  if(live)announce();else{live=true;seen=Math.max(seen,S.note?.i||0)}
+  if(!live){live=true;seen=Math.max(seen,S.note?.i||0)}
+  else if(pend&&outcome(pend)){seen=Math.max(seen,S.note?.i||0);question()} // keep asking, with the new figures
+  else{if(pend)question();announce()}
  };
  const got=async(tp,data)=>{
   const {topic,key}=await ready;if(stopped)return;
